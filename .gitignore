@@ -122,6 +122,7 @@ xmlrpc.php
 #Ignore ALL LOG files
 *.log
 *.log
+.sql
 
 
 sites/all/modules/custom/rhe_allotment/old_work_backup

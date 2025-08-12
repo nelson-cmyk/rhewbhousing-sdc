@@ -29,6 +29,16 @@ function special_recommendation_occupant($form, &$form_state, $online_applicatio
         '#suffix' => '</div>',
     );
 
+    
+    $form['personal_info']['allotment_process_date'] = array(
+		'#title' => t('Date of Allotment'),
+		'#type' => 'textfield',
+		'#attributes' => array('id' => 'edit-date-of-birth', 'class'=>array('form-control')),
+		'#required' => TRUE,
+		'#prefix' => '<div class="col-md-4"><div class="form-floating">',
+		'#suffix' => '</div></div>',
+	);
+
     $form['flat_info']['updated_rhe_name'] = array(
         '#title' => t('Name of the RHE'),
         '#type' => 'select',
@@ -173,6 +183,22 @@ function special_recommendation_occupant_submit($form, &$form_state) {
 
     $online_application_id = $val['online_application_id'];
 
+    // create allotment process number
+    $allotment_process_data = db_query("SELECT MAX(allotment_process_no) FROM housing_allotment_process WHERE allotment_process_type = 'MANUAL'")->fetchObject();
+    if(!empty($allotment_process_data)){
+        $allotment_process_no = 'ALOT-' . str_pad((int) preg_replace('/\D/', '', $allotment_process_data->allotment_process_no) + 1, 2, '0', STR_PAD_LEFT);
+    }else{
+        $allotment_process_no = 'ALOT-01';
+    }
+    
+    // Allotment Process insert into housing_allotment_process
+    $allotment_process_arr = array(
+        'allotment_date'    => $val['allotment_process_date'],
+        'allotment_process_no' => $allotment_process_no,
+        'allotment_process_type' => 'MANUAL', // Added by Moumita on 07-08-2025
+        'allotment_flat_type' => $val['updated_flat_type'],
+    );
+
 
    /* update new alltment application*/  
     $new_allotment_app_arr = array();
@@ -189,11 +215,10 @@ function special_recommendation_occupant_submit($form, &$form_state) {
     // housing_flat_occupant
     $housing_flat_occupantArr = array(
         'online_application_id' => $online_application_id,
-        'allotment_date' => date('Y-m-d H:i:s'),
+        'allotment_date' => $val['allotment_process_date'],
         'flat_id' => $val['updated_flat_no'],
-        'allotment_no' => 'SR-' . $online_application_id.'-'.time(),
-        'allotment_process_no' => 'MANUAL',
-        'allotment_approve_or_reject_date' => date('Y-m-d H:i:s'),
+        'allotment_no' => 'MSR-' . $online_application_id.'-'.time(),
+        'allotment_process_no' => $allotment_process_no,
     );
     // check for duplicate entry
     $r4 = db_query("select 1 from housing_flat_occupant where online_application_id=:online_application_id and flat_id=:flat_id",array(':online_application_id'=>$online_application_id,':flat_id'=>$val['updated_flat_no']))->fetchObject();
@@ -216,8 +241,9 @@ function special_recommendation_occupant_submit($form, &$form_state) {
         'short_code' =>'allotted'
     );
     db_insert('housing_process_flow')->fields($process_flow_arr)->execute();
+    special_recommendation_remove(encrypt_url($online_application_id) , $action = 'manual');
 
 
-    drupal_set_message(t('Flat has been successfully tagged for special recommendation.'));
-    drupal_goto('special-recommendation-list-view');
+    
+    // drupal_goto('special-recommendation-list-view');
 }

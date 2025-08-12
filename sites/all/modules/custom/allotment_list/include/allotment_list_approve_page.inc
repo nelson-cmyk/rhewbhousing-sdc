@@ -98,7 +98,7 @@
 			$form['allotment_process_type'] = array(
 				'#title' => t('Allotment Process Type'),
 				'#type' => 'select',
-				'#options' => array('' => 'Select Allotment Process Type', 'NAL' => 'New Allotment', 'VSAL' => 'Floor Shifting', 'CSAL' => 'Category Shifting'),
+				'#options' => array('' => 'Select Allotment Process Type', 'NAL' => 'New Allotment', 'VSAL' => 'Floor Shifting', 'CSAL' => 'Category Shifting','MSR' => 'Manual Special Recomandation'),// added by Moumita on 06-08-2025
 				'#required' => TRUE,
 				//'#attributes' => array('class' => array('dropdown3')),//sd 24-06-2024 turned off
 				'#ajax' => array(
@@ -134,6 +134,7 @@
 		if($allotment_process_date != '' && $allotment_process_no != '' && $allotment_process_type != '') {
 			$result = fetch_all_allottee_details_for_approve($allotment_process_date, $allotment_process_no, $allotment_process_type);
 			
+			// print_r($result->fetchAll()); die;
 			//$header = array(); //sd 24-06-2024 turned off
 			
 			if($allotment_process_type == 'NAL') {
@@ -161,6 +162,19 @@
 					'remarks' => array('data' => 'Remarks'),
 					'status' => array('data' => 'Status'),
 				);
+			}else if($allotment_process_type == 'MSR') { // added by Moumita on 06-08-2025
+				// For Manual Allotment
+				$header = array(
+					'sl_no' => array('data' => 'Sl. No.'),
+					'name_desig' => array('data' => 'Name and Designation'),
+					'app_no_posting_doa' => array('data' => '1. Application No.<br>2. Place of Posting<br>3. Date of Application'),
+					'flat_allotted' => array('data' => 'Flat Allotted'),
+					'floor' => array('data' => 'Floor'),
+					'rhe_name' => array('data' => 'Name of R.H.E.'),
+					'dor' => array('data' => 'Date of Retirement'),
+					'remarks' => array('data' => 'Remarks'),
+					'status' => array('data' => 'Status'),
+				);
 			}
 			
 			$i = 1;
@@ -168,7 +182,7 @@
 			$onclick1="return confirm('Are you sure you want to Reject?')";
 			$onclick2="return confirm('Are you sure you want to Hold?')";
 			
-			if($result->rowCount() > 0) {
+			if($result->rowCount() > 0 ) {
 				// Approve Button - Left
 				$form['submit_approve'] = array(
 				'#type' => 'submit',
@@ -177,8 +191,10 @@
 					'onclick' => $onclick,
 					'class' => array('btn', 'bg-success', 'btn-sm', 'px-5', 'rounded-pill', 'text-white', 'mb-4', 'fw-bolder', 'w-100'),
 				),
-				'#prefix' => '<div class="col-md-4"><div id="submit_approve_allotteelist">',
-				'#suffix' => '</div></div>',
+				// '#prefix' => '<div class="col-md-4"><div id="submit_approve_allotteelist">',
+				// '#suffix' => '</div></div>',
+				'#prefix' => '<div id="submit_approve_allotteelist" class="col-md-4 text-start" >',
+				'#suffix' => '</div>',
 				);
 
 				// Reject Button - Center
@@ -190,8 +206,10 @@
 					'class' => array('btn', 'bg-danger', 'btn-sm', 'px-5', 'rounded-pill', 'text-white', 'mb-4', 'fw-bolder', 'w-100'),
 				),
 				'#submit' => array('allottee_list_reject'),
-				'#prefix' => '<div class="col-md-4"><div id="submit_reject_allotteelist">',
-				'#suffix' => '</div></div>',
+				// '#prefix' => '<div class="col-md-4"><div id="submit_reject_allotteelist">',
+				// '#suffix' => '</div></div>',
+				'#prefix' => '<div id="submit_reject_allotteelist"  class="col-md-4 text-center">',
+				'#suffix' => '</div>',
 				);
 
 				// Hold Button - Right
@@ -203,15 +221,18 @@
 					'class' => array('btn', 'bg-warning', 'btn-sm', 'px-5', 'rounded-pill', 'text-white', 'mb-4', 'fw-bolder', 'w-100'),
 				),
 				'#submit' => array('allottee_list_hold'),
-				'#prefix' => '<div class="col-md-4"><div id="submit_hold_allotteelist">',
-				'#suffix' => '</div></div>', // Closes the .row div
+				// '#prefix' => '<div class="col-md-4"><div id="submit_hold_allotteelist">',
+				// '#suffix' => '</div></div>', // Closes the .row div
+				'#prefix' => '<div id="submit_hold_allotteelist"  class="col-md-4 text-end">',
+				'#suffix' => '</div></div>',
 				);
 
 			}
 			
 			$options = array();
 			
-			foreach($result as $record) {
+			foreach($result->fetchAll() as $record) {
+				
 				
 				/*if(trim($record->floor) == 'F') {
 					$floor = '1st';	
@@ -278,6 +299,20 @@
 						'status' => $record->status_description,  //added dg 23-05-2025
 					);	
 					
+				} else if($allotment_process_type == 'MSR'){ // added by Moumita on 06-08-2025
+					$remarks = $allowed_for_fs;
+					
+					$options[$record->online_application_id] = array(
+						'sl_no' => $i,
+						'name_desig' => $record->applicant_name.'<br>'.$record->applicant_designation,
+						'app_no_posting_doa' => '1. '.$record->application_no.'<br>'.'2. '.$record->applicant_posting_place.'<br>'.'3. '.implode('/', array_reverse(explode('-', $record->date_of_application))),
+						'flat_allotted' => $record->flat_no,
+						'floor' => $floor,
+						'rhe_name' => $record->estate_name,
+						'dor' => implode('/', array_reverse(explode('-', $record->date_of_retirement))),
+						'remarks' => $remarks,
+						'status' => $record->status_description,  //added dg 23-05-2025
+					);
 				}
 				
 				$i++;

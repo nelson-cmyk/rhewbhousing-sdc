@@ -132,6 +132,8 @@
 			} else if($allotment_process_type == 'CSAL') {
 				$query->innerJoin('housing_cs_application', 'hca', 'hca.online_application_id = hoa.online_application_id');
 				$query->innerJoin('housing_flat', 'hf2', 'hf2.flat_id = hca.occupation_flat');	
+			} else if($allotment_process_type == 'MSR') {
+				$query->innerJoin('housing_new_allotment_application', 'hnaa', 'hnaa.online_application_id = hoa.online_application_id');
 			}
 			
 			//$query->innerJoin('housing_flat_occupant', 'hfo', 'hfo.online_application_id = hoa.online_application_id');
@@ -196,7 +198,7 @@
 			
 			$query->orderBy('hfo.flat_occupant_id', 'ASC');
 			
-			//echo $query;die();
+			// echo $query;die();
 			//$query = $query->extend('PagerDefault')->limit(10);
 			return $query->execute();	
 		}
@@ -219,6 +221,8 @@
 		} else if($allotment_process_type == 'CSAL') {
 			$query->innerJoin('housing_cs_application', 'hca', 'hca.online_application_id = hoa.online_application_id');
 			$query->innerJoin('housing_flat', 'hf2', 'hf2.flat_id = hca.occupation_flat');	
+		} else if($allotment_process_type == 'MSR') {
+				$query->innerJoin('housing_new_allotment_application', 'hnaa', 'hnaa.online_application_id = hoa.online_application_id');
 		}
 		
 		$query->innerJoin('housing_flat_occupant', 'hfo', 'hfo.online_application_id = hoa.online_application_id');
@@ -308,7 +312,7 @@
 		
 		$query->orderBy('hfo.flat_occupant_id', 'ASC');
 		
-		//echo $query;die();
+		echo $query;die();
 		//$query = $query->extend('PagerDefault')->limit(10);
 
 
@@ -373,9 +377,13 @@
 	
 	function allotment_process_date() {
 		$allotment_process_date = array('' => 'Select Allotment Process Date');
+		// $result = db_query("select allotment_date from {housing_allotment_process} 
+		// 					where allotment_process_type = :allotment_process_type
+		// 					order by allotment_date asc", array(':allotment_process_type' => 'ALOT'));
+		
 		$result = db_query("select allotment_date from {housing_allotment_process} 
-							where allotment_process_type = :allotment_process_type
-							order by allotment_date asc", array(':allotment_process_type' => 'ALOT'));
+							where allotment_process_type in ('ALOT','MANUAL')
+							order by allotment_date asc");
 		foreach($result as $val) {
 			$allotment_process_date[$val->allotment_date] = implode('/', array_reverse(explode('-', $val->allotment_date)));
 		}
@@ -389,8 +397,8 @@
 			$query=db_select('housing_allotment_process','hap');
 			$query->fields('hap',array('allotment_process_id','allotment_process_no'));
 			$query->condition('allotment_date', $allotment_process_date, '=');
-			$query->condition('allotment_process_type', 'ALOT', '=');
-			$query->orderBy('allotment_process_no', 'ASC');
+			$query->condition('allotment_process_type', array('ALOT','MANUAL'), 'in'); // changed Moumita on 06-08-2025
+			$query->orderBy('allotment_process_no', 'ASC'); 
 			$result=$query->execute();
 			
 			foreach($result as $val) {

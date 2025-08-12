@@ -105,7 +105,7 @@ function special_recommendation_list_view_form($form, &$form_state){
     $header['flat_type'] = array('data' => 'Flat Type');
     $header['date_of_verified'] = array('data' => 'Approval/Rejection Date');
     $header['priority_order'] = array('data' => 'Priority Order');
-    $header['manual_allot'] = array('data' => 'Manual Allotment');
+    
     
 
     
@@ -123,18 +123,7 @@ function special_recommendation_list_view_form($form, &$form_state){
       $fields[] = $data->flat_type;
       $fields[] = $data->date_of_verified;
       $fields[] = $data->priority_order;
-      
-      // add manual allotment link
-      if($data->status == 'housingapprover_approved_1'){
-        $fields[] = l(
-          '<span class="btn bg-success btn-sm fa fa-plus text-white rounded" style="font-size:12px" > Manual Allotment</span>' ,
-          'special-recommendation-occupant/'.encrypt_url($data->online_application_id), 
-          array('html'=>TRUE)
-        );
-      }else{
-        $fields[] = 'Not Applicable';
-      }
-      
+          
       
 
       $rows[] = array('data' => $fields, 'data-id' => $data->online_application_id);
@@ -475,6 +464,7 @@ function fetch_special_recommended_list(){
     $query->addField('ha', 'applicant_name');
     $query->addField('hnaa', 'allotment_category');
     $query->addField('hft', 'flat_type');
+    $query->addField('hoa', 'status');
     
     $query->condition('hoa.status','housingapprover_approved_1','=');
     $query->condition('haod.is_active','1','=');
@@ -495,6 +485,7 @@ function fetch_special_recommended_list(){
     $header['flat_type'] = array('data' => 'Flat Type');
     $header['date_of_verified'] = array('data' => 'Approval/Rejection Date');
     $header['priority_order'] = array('data' => 'Priority Order');
+    $header['manual_allot'] = array('data' => 'Manual Allotment');
    
     $rows =array();
     $output = '';
@@ -510,6 +501,16 @@ function fetch_special_recommended_list(){
       $fields[] = $data->flat_type;
       $fields[] = $data->date_of_verified;
       $fields[] = $data->priority_order;
+      // add manual allotment link
+      if($data->status == 'housingapprover_approved_1'){
+        $fields[] = l(
+          '<span class="btn bg-success btn-sm fa fa-plus text-white rounded" style="font-size:12px" > Manual Allotment</span>' ,
+          'special-recommendation-occupant/'.encrypt_url($data->online_application_id), 
+          array('html'=>TRUE)
+        );
+      }else{
+        $fields[] = 'Not Applicable';
+      }
       
 
       $query1 = db_select('housing_special_recommended', 'hsr');
@@ -621,7 +622,7 @@ function special_recommendation_form($form, &$form_state){
 return $form;
 }
 
-function special_recommendation_remove($online_application_id = ''){
+function special_recommendation_remove($online_application_id = '', $action = ''){
   
   $online_application_id = decrypt_url($online_application_id);
   $spl_recommended_data = db_query("select * from housing_special_recommended
@@ -679,8 +680,14 @@ function special_recommendation_remove($online_application_id = ''){
     WHERE priority_order = $i");
   }
 
-  drupal_set_message(t('Special Recommendation is Removed for the Application'));
-  drupal_goto('housing-approver-list');
+  if($action == 'manual'){
+    drupal_set_message(t('Flat has been successfully tagged for special recommendation.'));
+    drupal_goto('special-recommended-list');
+  }else{
+    drupal_set_message(t('Special Recommendation is Removed for the Application'));
+    drupal_goto('housing-approver-list');
+  }
+  
 }
 
 
