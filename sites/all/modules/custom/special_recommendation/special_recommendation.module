@@ -6,10 +6,26 @@ function special_recommendation_menu() {
 
   $items['housing-approver-list'] = array(
     'title' => 'List of Applications Approved by Housing Approver',
-    'page callback' => 'housing_approver_list',
-    'page arguments' => array(),
+    'page callback' => 'drupal_get_form',
+    'page arguments' => array('housing_approver_list'),
     'access arguments' => array('access content'),
   );
+
+  // added dt.13-10-2025
+  $items['view-app-det/%'] = array(
+    'title' => 'View Application Details',	
+    'page callback' => 'spl_recommendation_view_details',
+    'page arguments' => array(1),
+    'access arguments' => array('access content')
+  );
+
+  // modified by Moumita on 13-01-2026
+  $items['convrt-to-gen-cat'] = array(	
+    'page callback' => 'convert_from_recommended_to_general_category',
+    'page arguments' => array(1,2),
+    'access arguments' => array('administer convert from recommended to general category')
+  );
+  //end
 
   $items['special-recommended-list'] = array(
     'title' => 'Final List of Special Recomendation',
@@ -57,6 +73,11 @@ function special_recommendation_permission() {
       'title' => t('administer Recommendation List'),
       'description' => t('perform administer Recommendation List.'),
     ),
+
+    'administer convert from recommended to general category' => array( // added dt.13-10-2025
+      'title' => t('administer Convert from Recommended to General Category'),
+      'description' => t('perform administer to Convert from Recommended to General Category.'),
+    ),
   );  
 }
 
@@ -75,10 +96,12 @@ function special_recommendation_list_view_form($form, &$form_state){
     //$query->fields('hoa', array());
     
     $query->innerJoin('housing_applicant_official_detail', 'haod', 'hoa.applicant_official_detail_id = haod.applicant_official_detail_id');
-    $query->innerJoin('housing_applicant', 'ha', 'ha.uid = haod.uid');
-    $query->innerJoin('housing_new_allotment_application', 'hnaa', 'hnaa.online_application_id = hoa.online_application_id');
-    $query->innerJoin('housing_flat_type', 'hft', 'hft.flat_type_id = hnaa.flat_type_id');
+    $query->innerJoin('housing_applicant', 'ha', 'ha.housing_applicant_id = haod.housing_applicant_id');
+    
     $query->innerJoin('housing_special_recommended', 'hsr', 'hsr.housing_online_application_id = hoa.online_application_id');
+    $query->leftJoin('housing_new_allotment_application', 'hnaa', 'hnaa.online_application_id = hoa.online_application_id');
+    $query->leftJoin('housing_flat_type', 'hft', 'hft.flat_type_id = hnaa.flat_type_id');
+    
     
     
     $query->fields('hoa',array('application_no','date_of_application','computer_serial_no','date_of_verified','online_application_id','status'));
@@ -88,7 +111,7 @@ function special_recommendation_list_view_form($form, &$form_state){
     $query->addField('hsr', 'priority_order');
     
 
-    //$query->condition('hoa.status','housingapprover_approved_1','=');
+    $query->condition('hoa.status','housingapprover_approved_1','=');
     $query->condition('haod.is_active','1','=');
     $query->orderBy('hsr.priority_order','ASC');
 
@@ -105,7 +128,7 @@ function special_recommendation_list_view_form($form, &$form_state){
     $header['flat_type'] = array('data' => 'Flat Type');
     $header['date_of_verified'] = array('data' => 'Approval/Rejection Date');
     $header['priority_order'] = array('data' => 'Priority Order');
-    $header['manual_allot'] = array('data' => 'Manual Allotment');
+    
     
 
     
@@ -117,24 +140,13 @@ function special_recommendation_list_view_form($form, &$form_state){
       
       $fields[] = $data->applicant_name;
       $fields[] = $data->application_no;
-      $fields[] = $data->date_of_application;
+      $fields[] = date('d/m/Y', strtotime($data->date_of_application));
       $fields[] = $data->computer_serial_no;
       $fields[] = $data->allotment_category;  
       $fields[] = $data->flat_type;
-      $fields[] = $data->date_of_verified;
+      $fields[] = date('d/m/Y', strtotime($data->date_of_verified));
       $fields[] = $data->priority_order;
-      
-      // add manual allotment link
-      if($data->status == 'housingapprover_approved_1'){
-        $fields[] = l(
-          '<span class="btn bg-success btn-sm fa fa-plus text-white rounded" style="font-size:12px" > Manual Allotment</span>' ,
-          'special-recommendation-occupant/'.encrypt_url($data->online_application_id), 
-          array('html'=>TRUE)
-        );
-      }else{
-        $fields[] = 'Not Applicable';
-      }
-      
+          
       
 
       $rows[] = array('data' => $fields, 'data-id' => $data->online_application_id);
@@ -248,145 +260,422 @@ function special_recommendation_list_view_form_submit($form, &$form_state) {
   drupal_goto('special-recommendation-list-view');
 } 
 
-function housing_approver_list(){
+function housing_approver_list($form, &$form_state){
   global $base_root, $base_path;
   $output = '';
-  
-  if (db_table_exists('housing_online_application')) {
+
+  $type_of_category = array(
+    '' => '-Select-',
+    'General'=>'General',
+    'Judicial Officer On Transfer'=>'Judicial Officer On Transfer',
+    'Transfer'=> 'Transfer',
+    'Recommended'=> 'Recommended',
+    'Physically Handicaped Or Serious Illness'=> 'Physically Handicaped Or Serious Illness',
+    'Single Earning Lady'=> 'Single Earning Lady',
+    'Legal Heir'=> 'Legal Heir',
+  );
+
+  /* Added by Subham 21-11-2025 */
+  $form['dropdown_wrapper_row'] = array(
+    '#type' => 'markup',
+    '#markup' => '<div class="row">',
+  );
+
+  /* Added by Moumita on 25-05-2026 */
+  $form['application_type'] = array(
+    '#title' => t('Select Application Type'),
+    '#type' => 'radios',
+    '#options' => array(
+      'new_list' => t('New List'),
+      'cs_vs_list' => t('Category/Floor Shifting Application')
+    ),
+    '#prefix' => '<div class="col-md-6"><div class="form-floating">',
+    '#suffix' => '</div></div>',
+  );
+
+  /* End*/
+
+  /** Added by Moumita on 30-10-2024 */
+  $form['type_of_category'] = array(
+    '#type' => 'select',
+    '#options' => $type_of_category,
+    '#title' => t('Select Allotment Reason'),
+    '#attributes' => array('class' => array('form-select')),
+    '#prefix' => '<div class="col-md-3"><div class="form-floating">',
+    '#suffix' => '</div></div>',
+    // '#required' => TRUE
+    '#states' => array(
+      'required' => array(
+        ':input[name="application_type"]' => array(
+          'value' => 'new_list',
+        ),
+      ),
+    ),
+  );
+
+  /* Added by Subham 21-11-2025 */
+  $flat_type = array(
+    '' => '-Select-',
+    '5'=>'A+',
+    '1'=>'A',
+    '2'=> 'B',
+    '3'=> 'C',
+    '4'=> 'D',
+  );
+ /* Added by Subham 21-11-2025 */
+  $form['flat_type'] = array(
+    '#type' => 'select',
+    '#options' => $flat_type,
+    '#title' => t('Select Flat Type'),
+    '#attributes' => array('class' => array('form-select')),
+    '#prefix' => '<div class="col-md-3"><div class="form-floating">',
+    '#suffix' => '</div></div>',
+    '#required' => TRUE
+  );
+
+  /* Added by Subham 21-11-2025 */
+  $form['dropdown_wrapper_row_end'] = array(
+    '#type' => 'markup',
+    '#markup' => '</div>',
+  );
+
+  $form['show_data'] = array(
+		'#type' => 'submit',
+		'#value' => 'Search',
+		'#attributes' => array('class'=>array('btn bg-primary btn-sm px-5 rounded-pill text-white mb-4 fw-bolder')),
+		'#prefix' => '<div class="row"><div class="col-md-6" >',
+		'#suffix' => '</div>',
+	);
+
+  /** End */
+
+  if(isset($form_state['values']['type_of_category'])) {
+    if (db_table_exists('housing_online_application')) {
    
-    $query = db_select('housing_online_application', 'hoa');
-    //$query->fields('hoa', array());
-    
-    $query->innerJoin('housing_applicant_official_detail', 'haod', 'hoa.applicant_official_detail_id = haod.applicant_official_detail_id');
-    $query->innerJoin('housing_applicant', 'ha', 'ha.uid = haod.uid');
-    $query->innerJoin('housing_new_allotment_application', 'hnaa', 'hnaa.online_application_id = hoa.online_application_id');
+$query = db_select('housing_online_application', 'hoa');
 
-    // $query->innerJoin('housing_vs_application', 'hva', 'hva.online_application_id = hoa.online_application_id');
-    // $query->innerJoin('housing_cs_application', 'hca', 'hca.online_application_id = hoa.online_application_id');
+$query->innerJoin('housing_applicant_official_detail', 'haod', 'hoa.applicant_official_detail_id = haod.applicant_official_detail_id');
+// $query->innerJoin('housing_applicant', 'ha', 'ha.uid = haod.uid');
+$query->innerJoin('housing_applicant', 'ha','ha.housing_applicant_id = haod.housing_applicant_id');
 
-    $query->innerJoin('housing_flat_type', 'hft', 'hft.flat_type_id = hnaa.flat_type_id');
-    
-    
-    $query->fields('hoa',array('application_no','date_of_application','computer_serial_no','date_of_verified','online_application_id'));
-    $query->addField('ha', 'applicant_name');
-    $query->addField('hnaa', 'allotment_category');
-    $query->addField('hft', 'flat_type');
-    
-    $query->isNotNull('haod.hrms_id');   //added by dg 26-06-2025
-    $query->condition('hoa.status','housingapprover_approved_1','=');
-    $query->condition('haod.is_active','1','=');
+/* ALL APPLICATION TABLES */
+$query->leftJoin('housing_new_allotment_application', 'hnaa', 'hnaa.online_application_id = hoa.online_application_id');
 
-    $result = $query->execute();
-    //$data = $result->fetchObject();
-    //echo "<pre>";print_r($data);die;
+$query->leftJoin('housing_vs_application', 'hva', 'hva.online_application_id = hoa.online_application_id');
 
-    ///////////////////debaleena 23-09-2024////////////////////////
-    $header['applicant_name'] = array('data' => 'Name');
-    $header['application_no'] = array('data' => 'Application No.');
-    $header['date_of_application'] = array('data' => 'Date of Application');
-    $header['computer_serial_no'] = array('data' => 'Computer Serial NO.');
-    $header['allotment_category'] = array('data' => 'Allotment Reason');
-    $header['flat_type'] = array('data' => 'Flat Type');
-    $header['date_of_verified'] = array('data' => 'Approval/Rejection Date');
-    $header['action'] = array('data' => 'Special Recommendation');
-    
+$query->leftJoin('housing_cs_application', 'hca', 'hca.online_application_id = hoa.online_application_id');
 
-    
-    $rows =array();
-    $output = '';
-    
-    while($data = $result->fetchObject()) {
-      $fields = array();
+/* FLAT TYPE */
+$query->leftJoin('housing_flat_type','hft','hft.flat_type_id = COALESCE(hnaa.flat_type_id, hva.flat_type_id, hca.flat_type_id)');
+
+/* FIELDS */
+$query->fields('hoa', array('application_no','date_of_application','computer_serial_no','date_of_verified','online_application_id'));
+
+$query->addField('ha', 'applicant_name');
+$query->addField('haod', 'hrms_id');
+
+$query->addExpression("COALESCE(hnaa.allotment_category, hva.allotment_category, hca.allotment_category)", 'allotment_category');
+
+$query->addField('hft', 'flat_type');
+
+/* CONDITIONS */
+$query->isNotNull('haod.hrms_id');
+
+$query->condition('hoa.status', 'housingapprover_approved_1', '=');
+if(isset($form_state['values']['application_type']) && $form_state['values']['application_type'] == 'new_list') {
+  $query->condition('haod.is_active', 1, '=');
+  $query->condition('hnaa.allotment_category', $form_state['values']['type_of_category']);
+}
+// else{
+//   $query->condition('haod.is_active', 0, '=');   // commented out because is_active = 0 stutas is not applicable for cs/vs application.
+// }
+
+/* FLAT TYPE CONDITION */
+$or_flat = db_or();
+
+$or_flat->condition('hnaa.flat_type_id', $form_state['values']['flat_type']);
+$or_flat->condition('hva.flat_type_id', $form_state['values']['flat_type']);
+$or_flat->condition('hca.flat_type_id', $form_state['values']['flat_type']);
+$query->condition($or_flat);
+
+$result = $query->execute();
+
+// echo '<pre>'; echo $query; echo '</pre>';
+// print_r($form_state['values']);
+// echo '<pre>';print_r($result);die;
+
+// echo '<pre>'; echo $query; echo '</pre>';
+
+///////////////////debaleena 23-09-2024////////////////////////
+$header['applicant_name'] = array('data' => 'Name');
+$header['application_no'] = array('data' => 'Application No.');
+$header['date_of_application'] = array('data' => 'Date of Application');
+$header['computer_serial_no'] = array('data' => 'Computer Serial NO.');
+$header['hrms_id'] = array('data' => 'Hrms ID');
+$header['allotment_category'] = array('data' => 'Allotment Reason');
+$header['flat_type'] = array('data' => 'Flat Type', 'width' => '8%');
+$header['date_of_verified'] = array('data' => 'Approval/Rejection Date', 'width' => '10%');
+$header['action'] = array('data' => 'Action'); //added dt.13-10-2025
+
+$rows =array();
+$output = '';
+
+while($data = $result->fetchObject()) {
+$fields = array();
       
-      $fields[] = $data->applicant_name;
-      $fields[] = $data->application_no;
-      $fields[] = $data->date_of_application;
-      $fields[] = $data->computer_serial_no;
-      $fields[] = $data->allotment_category;  
-      $fields[] = $data->flat_type;
-      $fields[] = $data->date_of_verified;
-      
+$fields[] = $data->applicant_name;
+$fields[] = $data->application_no;
+$fields[] = date('d/m/Y', strtotime($data->date_of_application));
+$fields[] = $data->computer_serial_no;
+$fields[] = !empty($data->hrms_id) ? $data->hrms_id : 'Not Available';
+$fields[] = $data->allotment_category;  
+$fields[] = $data->flat_type;
+$fields[] = date('d/m/Y', strtotime($data->date_of_verified));
 
-      $query1 = db_select('housing_special_recommended', 'hsr');
-      $query1->addField('hsr', 'special_recommend_id');
-      $query1->condition('hsr.housing_online_application_id',$data->online_application_id,'=');
-      
-      $result1 = $query1->execute();
-      $data1 = $result1->fetchObject();
+$allotment_category = ($data->allotment_category!='') ? $data->allotment_category : 'special_recommended'; // added by Moumita on 25-05-2026 
 
-      if(isset($data1->special_recommend_id) && $data1->special_recommend_id > 0)
-      {
-        $fields[] = '<span style="color: blue; font-size: 15px;">Added for Special</span><br><span style="color: blue; font-size: 15px;">Recommendation</span>
-        '.l(
-        '<br><span class="btn bg-danger btn-sm fa fa-minus text-white rounded" style="font-size:12px" > Remove</span>' ,
-        'special-recommendation-remove/'.encrypt_url($data->online_application_id), 
-        array('html'=>TRUE)); //added 30-10-2024
+$query1 = db_select('housing_special_recommended', 'hsr');
+$query1->addField('hsr', 'special_recommend_id');
+$query1->condition('hsr.housing_online_application_id',$data->online_application_id,'=');
+     
+$result1 = $query1->execute();
+$data1 = $result1->fetchObject();
+
+if(isset($data1->special_recommend_id) && $data1->special_recommend_id > 0)
+{
+$fields[] = '<span style="color: blue; font-size: 15px;">Added for Special</span><br><span style="color: blue; font-size: 15px;">Recommendation</span>
+'.l(
+'<br><span class="btn bg-danger btn-sm fa fa-minus text-white rounded" style="font-size:12px" title="Remove from Special Recommendation List"> Remove</span>' , 'special-recommendation-remove/'.encrypt_url($data->online_application_id), array('html'=>TRUE)).'<br><br>'.l('View Details', 'view-app-det/'.encrypt_url($data->online_application_id), array('html'=>TRUE,'attributes'=> array('target' => '_blank', 'class' => array('btn bg-primary btn-sm px-4.5 rounded-pill text-white fw-bolder')))
+); //added 30-10-2024 ;;;; updated dt.13-10-2025
+
+//'<span  style="font-size:15px";"color:red"; > Selected for Special</span><br><span style="font-size:15px">Recommendation</span>';
+
+}else{
+$action_buttons = ''; //added dt.13-10-2025
+          $action_buttons .= l(
+            '<span class="btn bg-success btn-sm fa fa-plus text-white rounded" style="font-size:12px" title="Add to Special Recommendation List"> Add to List</span>' ,
+            'special-recommendation/'.encrypt_url($data->online_application_id).'/'.encrypt_url($allotment_category).'/', 
+            array('html'=>TRUE)).'<br><br>'.l('View Details', 'view-app-det/'.encrypt_url($data->online_application_id), array('html'=>TRUE,'attributes'=> array('target' => '_blank', 'class' => array('btn bg-primary btn-sm px-4.5 rounded-pill text-white fw-bolder')))
+          );
+          $action_buttons .= '<br><br>';
+          if($data->allotment_category == 'Recommended'){ // added dt.13-10-2025
+            $action_buttons .= l(
+              '<span class="btn bg-success btn-sm fa fa-hourglass-1 text-white rounded" style="font-size:12px" title="Convert to General Category with same waiting list"> Convert to General</span>' , 'convrt-to-gen-cat/'.encrypt_url($data->online_application_id), array('html'=>TRUE));
+          }
+          $fields[] = $action_buttons; //added dt.13-10-2025
+        }
         
-        //'<span  style="font-size:15px";"color:red"; > Selected for Special</span><br><span style="font-size:15px">Recommendation</span>';
-    
-      }else{
-        $fields[] = l(
-          '<span class="btn bg-success btn-sm fa fa-plus text-white rounded" style="font-size:12px" > Add to List</span>' ,
-          'special-recommendation/'.encrypt_url($data->online_application_id).'/'.encrypt_url($data->allotment_category).'/', 
-          array('html'=>TRUE)
-          
-        );
+        
+        //   $fields[] = l(
+        //    '<span class="btn bg-danger btn-sm fa fa-trash text-white rounded" style="font-size:12px" ></span>' ,
+        //    'estate-treasury-selection/delete/'.encrypt_url($data->housing_treasury_estate_mapping_id).'/', 
+        //    array('html'=>TRUE,'attributes'=> array('target' => '_blank','onclick' => $onclick))
+        //  );
+        
+        $rows[] = $fields;
       }
-      
-      
-      //   $fields[] = l(
-      //    '<span class="btn bg-danger btn-sm fa fa-trash text-white rounded" style="font-size:12px" ></span>' ,
-      //    'estate-treasury-selection/delete/'.encrypt_url($data->housing_treasury_estate_mapping_id).'/', 
-      //    array('html'=>TRUE,'attributes'=> array('target' => '_blank','onclick' => $onclick))
-      //  );
-      
-      $rows[] = $fields;
-    }
 
-    
-
-    $variables = array(
-      'attributes' => array('class'=>array('table table-list table-striped')),
-      'header' => $header,
-      'rows' => $rows,
-      'sticky' => true,
-      'empty' => t("No data found!") // The message to be displayed if table is empty
-      );
-      //end
-    //sd turned off 21-06-2024
-    if(count($rows) > 0) {
-      // Render using Drupal's render API.
-      $build['datatable'] = array(
-        '#theme' => 'datatable',
-        '#header' => $header,
-        '#rows' => $rows,
-        '#attributes' => array(),
-      );
       
-      // Or, render using a theme function.
+
       $variables = array(
         'attributes' => array('class'=>array('table table-list table-striped')),
         'header' => $header,
         'rows' => $rows,
-      );
+        'sticky' => true,
+        'empty' => t("No data found!") // The message to be displayed if table is empty
+        );
+        //end
+      //sd turned off 21-06-2024
+      if(count($rows) > 0) {
+        // Render using Drupal's render API.
+        $build['datatable'] = array(
+          '#theme' => 'datatable',
+          '#header' => $header,
+          '#rows' => $rows,
+          '#attributes' => array(),
+        );
+        
+        // Or, render using a theme function.
+        $variables = array(
+          'attributes' => array('class'=>array('table table-list table-striped')),
+          'header' => $header,
+          'rows' => $rows,
+        );
+        
+        $output = '<div><span style="color:#ff0000" > * Only records with the HRMS id are shown in this list</span>'.theme('datatable', $variables).'</div>';
+      }
+      else {
+        $output = '<div>
+                <table class="datatable_no_data_found table table-list">
+                  <tr class="tr_no_data_found">
+                    <th class="th_no_data_found"></th>
+                  </tr>
+                  <tr class="tr_no_data_found">
+                    <td class="td_no_data_found">No data found!</td>
+                  </tr>
+                </table>
+              </div>';
+      }
+    }
+  }else{
+    if (db_table_exists('housing_online_application')) {
+   
+      $query = db_select('housing_online_application', 'hoa');
+      //$query->fields('hoa', array());
       
-      $output = theme('datatable', $variables);
+      $query->innerJoin('housing_applicant_official_detail', 'haod', 'hoa.applicant_official_detail_id = haod.applicant_official_detail_id');
+      $query->innerJoin('housing_applicant', 'ha', 'ha.uid = haod.uid');
+      $query->leftJoin('housing_new_allotment_application', 'hnaa', 'hnaa.online_application_id = hoa.online_application_id');
+
+      // $query->innerJoin('housing_vs_application', 'hva', 'hva.online_application_id = hoa.online_application_id');
+      // $query->innerJoin('housing_cs_application', 'hca', 'hca.online_application_id = hoa.online_application_id');
+
+      $query->leftJoin('housing_flat_type', 'hft', 'hft.flat_type_id = hnaa.flat_type_id');
+      
+      
+      $query->fields('hoa',array('application_no','date_of_application','computer_serial_no','date_of_verified','online_application_id'));
+      $query->addField('ha', 'applicant_name');
+      $query->addField('hnaa', 'allotment_category');
+      $query->addField('hft', 'flat_type');
+      $query->addField('haod', 'hrms_id');
+      
+      $query->isNotNull('haod.hrms_id');   //added by dg 26-06-2025
+      $query->condition('hoa.status','housingapprover_approved_1','=');
+      $query->condition('haod.is_active','1','=');
+
+      $result = $query->execute();
+      // $data = $result->fetchAll();
+      // echo "<pre>";print_r($data);die;
+
+      ///////////////////debaleena 23-09-2024////////////////////////
+      $header['applicant_name'] = array('data' => 'Name');
+      $header['application_no'] = array('data' => 'Application No.');
+      $header['date_of_application'] = array('data' => 'Date of Application');
+      $header['computer_serial_no'] = array('data' => 'Computer Serial NO.');
+      $header['hrms_id'] = array('data' => 'Hrms ID');
+      $header['allotment_category'] = array('data' => 'Allotment Reason');
+      $header['flat_type'] = array('data' => 'Flat Type', 'width' => '8%');
+      $header['date_of_verified'] = array('data' => 'Approval/Rejection Date', 'width' => '10%');
+      $header['action'] = array('data' => 'Action'); //added dt.13-10-2025
+
+      
+      $rows =array();
+      $output = '';
+      
+      while($data = $result->fetchObject()) {
+        $fields = array();
+        
+        $fields[] = $data->applicant_name;
+        $fields[] = $data->application_no;
+        $fields[] = date('d/m/Y', strtotime($data->date_of_application));
+        $fields[] = $data->computer_serial_no;
+        $fields[] = !empty($data->hrms_id) ? $data->hrms_id : 'Not Available';
+        $fields[] = $data->allotment_category;  
+        $fields[] = $data->flat_type;
+        $fields[] = date('d/m/Y', strtotime($data->date_of_verified));
+        
+
+        $query1 = db_select('housing_special_recommended', 'hsr');
+        $query1->addField('hsr', 'special_recommend_id');
+        $query1->condition('hsr.housing_online_application_id',$data->online_application_id,'=');
+        
+        $result1 = $query1->execute();
+        $data1 = $result1->fetchObject();
+
+        if(isset($data1->special_recommend_id) && $data1->special_recommend_id > 0)
+        {
+          $fields[] = '<span style="color: blue; font-size: 15px;">Added for Special</span><br><span style="color: blue; font-size: 15px;">Recommendation</span>
+          '.l(
+          '<br><span class="btn bg-danger btn-sm fa fa-minus text-white rounded" style="font-size:12px" title="Remove from Special Recommendation List"> Remove</span>' , 'special-recommendation-remove/'.encrypt_url($data->online_application_id), array('html'=>TRUE)).'<br><br>'.l('View Details', 'view-app-det/'.encrypt_url($data->online_application_id), array('html'=>TRUE,'attributes'=> array('target' => '_blank', 'class' => array('btn bg-primary btn-sm px-4.5 rounded-pill text-white fw-bolder')))
+          ); //added 30-10-2024 ;;;; updated dt.13-10-2025
+          
+          //'<span  style="font-size:15px";"color:red"; > Selected for Special</span><br><span style="font-size:15px">Recommendation</span>';
+      
+        }else{
+          $action_buttons = ''; //added dt.13-10-2025
+          $action_buttons .= l(
+            '<span class="btn bg-success btn-sm fa fa-plus text-white rounded" style="font-size:12px" title="Add to Special Recommendation List"> Add to List</span>' ,
+            'special-recommendation/'.encrypt_url($data->online_application_id).'/'.encrypt_url($data->allotment_category).'/', 
+            array('html'=>TRUE)).'<br><br>'.l('View Details', 'view-app-det/'.encrypt_url($data->online_application_id), array('html'=>TRUE,'attributes'=> array('target' => '_blank', 'class' => array('btn bg-primary btn-sm px-4.5 rounded-pill text-white fw-bolder')))
+          );
+          $action_buttons .= '<br><br>';
+          if($data->allotment_category == 'Recommended'){ //added dt.13-10-2025
+            $action_buttons .= l(
+              '<span class="btn bg-success btn-sm fa fa-hourglass-1 text-white rounded" style="font-size:12px" title="Convert to General Category with same waiting list"> Convert to General</span>' , 'convrt-to-gen-cat/'.encrypt_url($data->online_application_id), array('html'=>TRUE));
+          }
+          $fields[] = $action_buttons; //added dt.13-10-2025
+        }
+        
+        
+        //   $fields[] = l(
+        //    '<span class="btn bg-danger btn-sm fa fa-trash text-white rounded" style="font-size:12px" ></span>' ,
+        //    'estate-treasury-selection/delete/'.encrypt_url($data->housing_treasury_estate_mapping_id).'/', 
+        //    array('html'=>TRUE,'attributes'=> array('target' => '_blank','onclick' => $onclick))
+        //  );
+        
+        $rows[] = $fields;
+      }
+
+      
+
+      $variables = array(
+        'attributes' => array('class'=>array('table table-list table-striped')),
+        'header' => $header,
+        'rows' => $rows,
+        'sticky' => true,
+        'empty' => t("No data found!") // The message to be displayed if table is empty
+        );
+        //end
+      //sd turned off 21-06-2024
+      if(count($rows) > 0) {
+        // Render using Drupal's render API.
+        $build['datatable'] = array(
+          '#theme' => 'datatable',
+          '#header' => $header,
+          '#rows' => $rows,
+          '#attributes' => array(),
+        );
+        
+        // Or, render using a theme function.
+        $variables = array(
+          'attributes' => array('class'=>array('table table-list table-striped')),
+          'header' => $header,
+          'rows' => $rows,
+        );
+        
+        $output = '<div><span style="color:#ff0000" > * Only records with the HRMS id are shown in this list</span>'.theme('datatable', $variables).'</div>';
+      }
+      else {
+        $output = '<div>
+                <table class="datatable_no_data_found table table-list">
+                  <tr class="tr_no_data_found">
+                    <th class="th_no_data_found"></th>
+                  </tr>
+                  <tr class="tr_no_data_found">
+                    <td class="td_no_data_found">No data found!</td>
+                  </tr>
+                </table>
+              </div>';
+      }
     }
-    else {
-      $output = '<div>
-              <table class="datatable_no_data_found table table-list">
-                <tr class="tr_no_data_found">
-                  <th class="th_no_data_found"></th>
-                </tr>
-                <tr class="tr_no_data_found">
-                  <td class="td_no_data_found">No data found!</td>
-                </tr>
-              </table>
-            </div>';
-    }
-  
-  return $output;
   }
+  
+  
+
+  $form['list_content'] = array(
+    '#type' => 'markup',
+    '#markup' => $output
+  );
+
+
+  return $form;
+
+}
+
+/** Added By Moumita on 30-10-2025 */
+function housing_approver_list_submit($form, &$form_state){
+  
+  $form_state['rebuild'] = TRUE;
 }
 
 
@@ -415,7 +704,8 @@ function special_recommendation($online_application_id = '', $allotment_category
     //$query->fields('hoa', array());
     //$query->innerJoin('housing_online_application', 'hoa', 'hsr.housing_online_application_id = hoa.online_application_id');
     $query->innerJoin('housing_applicant_official_detail', 'haod', 'hoa.applicant_official_detail_id = haod.applicant_official_detail_id');
-    $query->innerJoin('housing_applicant', 'ha', 'ha.uid = haod.uid');
+    // $query->innerJoin('housing_applicant', 'ha', 'ha.uid = haod.uid');
+    $query->innerJoin('housing_applicant', 'ha','ha.housing_applicant_id = haod.housing_applicant_id');
     // $query->innerJoin('housing_new_allotment_application', 'hnaa', 'hnaa.online_application_id = hoa.online_application_id');
     // $query->innerJoin('housing_flat_type', 'hft', 'hft.flat_type_id = hnaa.flat_type_id');
     
@@ -465,9 +755,10 @@ function fetch_special_recommended_list(){
     //$query->fields('hoa', array());
     $query->innerJoin('housing_online_application', 'hoa', 'hoa.online_application_id = hsr.housing_online_application_id');
     $query->innerJoin('housing_applicant_official_detail', 'haod', 'hoa.applicant_official_detail_id = haod.applicant_official_detail_id');
-    $query->innerJoin('housing_applicant', 'ha', 'ha.uid = haod.uid');
-    $query->innerJoin('housing_new_allotment_application', 'hnaa', 'hnaa.online_application_id = hoa.online_application_id');
-    $query->innerJoin('housing_flat_type', 'hft', 'hft.flat_type_id = hnaa.flat_type_id');
+    $query->innerJoin('housing_applicant', 'ha','ha.housing_applicant_id = haod.housing_applicant_id');
+    // $query->innerJoin('housing_applicant', 'ha', 'ha.uid = haod.uid');
+    $query->leftJoin('housing_new_allotment_application', 'hnaa', 'hnaa.online_application_id = hoa.online_application_id');
+    $query->leftJoin('housing_flat_type', 'hft', 'hft.flat_type_id = hnaa.flat_type_id');
     
     $query->fields('hsr',array('housing_online_application_id','priority_order'));
     $query->fields('hoa',array('application_no','date_of_application','computer_serial_no','date_of_verified','online_application_id'));
@@ -475,6 +766,7 @@ function fetch_special_recommended_list(){
     $query->addField('ha', 'applicant_name');
     $query->addField('hnaa', 'allotment_category');
     $query->addField('hft', 'flat_type');
+    $query->addField('hoa', 'status');
     
     $query->condition('hoa.status','housingapprover_approved_1','=');
     $query->condition('haod.is_active','1','=');
@@ -495,6 +787,7 @@ function fetch_special_recommended_list(){
     $header['flat_type'] = array('data' => 'Flat Type');
     $header['date_of_verified'] = array('data' => 'Approval/Rejection Date');
     $header['priority_order'] = array('data' => 'Priority Order');
+    $header['manual_allot'] = array('data' => 'Manual Allotment');
    
     $rows =array();
     $output = '';
@@ -510,6 +803,16 @@ function fetch_special_recommended_list(){
       $fields[] = $data->flat_type;
       $fields[] = $data->date_of_verified;
       $fields[] = $data->priority_order;
+      // add manual allotment link
+      if($data->status == 'housingapprover_approved_1'){
+        $fields[] = l(
+          '<span class="btn bg-success btn-sm fa fa-plus text-white rounded" style="font-size:12px" > Manual Allotment</span>' ,
+          'special-recommendation-occupant/'.encrypt_url($data->online_application_id), 
+          array('html'=>TRUE)
+        );
+      }else{
+        $fields[] = 'Not Applicable';
+      }
       
 
       $query1 = db_select('housing_special_recommended', 'hsr');
@@ -574,7 +877,8 @@ function get_special_recomendation_list(){
     //$query->fields('hoa', array());
     $query->innerJoin('housing_online_application', 'hoa', 'hoa.online_application_id = hsr.housing_online_application_id');
     $query->innerJoin('housing_applicant_official_detail', 'haod', 'hoa.applicant_official_detail_id = haod.applicant_official_detail_id');
-    $query->innerJoin('housing_applicant', 'ha', 'ha.uid = haod.uid');
+    $query->innerJoin('housing_applicant', 'ha', 'ha.housing_applicant_id = haod.housing_applicant_id');
+    
     $query->innerJoin('housing_new_allotment_application', 'hnaa', 'hnaa.online_application_id = hoa.online_application_id');
     $query->innerJoin('housing_flat_type', 'hft', 'hft.flat_type_id = hnaa.flat_type_id');
     
@@ -621,7 +925,8 @@ function special_recommendation_form($form, &$form_state){
 return $form;
 }
 
-function special_recommendation_remove($online_application_id = ''){
+//modified the function on 19-09-2025
+function special_recommendation_remove($online_application_id = '', $action = ''){
   
   $online_application_id = decrypt_url($online_application_id);
   $spl_recommended_data = db_query("select * from housing_special_recommended
@@ -632,8 +937,20 @@ function special_recommendation_remove($online_application_id = ''){
 
 
   //insert the spl recommended application in log table
-
+ if($action == 'manual'){
   $housing_special_recommended_log_arr = array(
+    'special_recommend_id'  => $spl_recommended_data->special_recommend_id,
+    'housing_online_application_id' => $spl_recommended_data->housing_online_application_id,
+    'priority_order' => $spl_recommended_data->priority_order,
+    'flag' => 'manual-allotment-deleted',
+    'old_category'=>$spl_recommended_data->old_category,
+    'new_category'=>$spl_recommended_data->new_category,
+    'created_at_housing_special_recommended'=>$spl_recommended_data->created_at,
+    'updated_at_housing_special_recommended'=>$spl_recommended_data->updated_at,
+    'created_at' => date('Y-m-d H:i:s')
+  );
+  }else{
+    $housing_special_recommended_log_arr = array(
     'special_recommend_id'  => $spl_recommended_data->special_recommend_id,
     'housing_online_application_id' => $spl_recommended_data->housing_online_application_id,
     'priority_order' => $spl_recommended_data->priority_order,
@@ -643,20 +960,24 @@ function special_recommendation_remove($online_application_id = ''){
     'created_at_housing_special_recommended'=>$spl_recommended_data->created_at,
     'updated_at_housing_special_recommended'=>$spl_recommended_data->updated_at,
     'created_at' => date('Y-m-d H:i:s')
-  );
+    );
+  }
   
   db_insert('housing_special_recommended_log')
     ->fields($housing_special_recommended_log_arr)
     ->execute();
 
-  //update the old allotment category in housing_new_allotment_application table
-  $housing_new_allotment_application_upd_arr['allotment_category']  = $spl_recommended_data->old_category;
-  //print_r($housing_new_allotment_application_upd_arr);die;
+  if($action != 'manual'){  
+    //update the old allotment category in housing_new_allotment_application table
+    $housing_new_allotment_application_upd_arr['allotment_category']  = $spl_recommended_data->old_category;
+    //print_r($housing_new_allotment_application_upd_arr);die;
 
-  db_update('housing_new_allotment_application')
+    db_update('housing_new_allotment_application')
     ->fields($housing_new_allotment_application_upd_arr)
     ->condition('online_application_id', $online_application_id)
     ->execute();
+  }
+
     
   //delete the spl recommended application from spl recommended table  
   db_delete('housing_special_recommended')
@@ -679,11 +1000,248 @@ function special_recommendation_remove($online_application_id = ''){
     WHERE priority_order = $i");
   }
 
-  drupal_set_message(t('Special Recommendation is Removed for the Application'));
-  drupal_goto('housing-approver-list');
+  if($action == 'manual'){
+    drupal_set_message(t('Flat has been successfully tagged for special recommendation.'));
+    drupal_goto('special-recommended-list');
+  }else{
+    drupal_set_message(t('Special Recommendation is Removed for the Application'));
+    drupal_goto('housing-approver-list');
+  }
+  
 }
 
+// added 13-10-2025
+function spl_recommendation_view_details($online_application_id = '') {
+  global $base_root, $base_path;
+  $dec_online_application_id = decrypt_url($online_application_id);
+  // echo $dec_online_application_id;die;
+  $output = '';
+  
+  if (db_table_exists('housing_online_application')) {
+   
+    $query = db_select('housing_online_application', 'hoa');
+    
+    $query->innerJoin('housing_applicant_official_detail', 'haod', 'hoa.applicant_official_detail_id = haod.applicant_official_detail_id');
+    // $query->innerJoin('housing_applicant', 'ha', 'ha.uid = haod.uid');
+    $query->innerJoin('housing_applicant', 'ha','ha.housing_applicant_id = haod.housing_applicant_id');
+    $query->leftJoin('housing_new_allotment_application', 'hnaa', 'hnaa.online_application_id = hoa.online_application_id');
+    $query->innerJoin('users', 'u', 'u.uid = haod.uid');
+    $query->innerJoin('housing_ddo', 'hd', 'hd.ddo_id = haod.ddo_id');
+    $query->leftJoin('housing_district', 'hdis', 'hdis.district_code = hd.district_code');
+    $query->leftJoin('housing_district', 'hdis_present', 'hdis_present.district_code = ha.present_district');
+		$query->leftJoin('housing_district', 'hdis_permanent', 'hdis_permanent.district_code = ha.permanent_district');
+		$query->leftJoin('housing_district', 'hdis_office', 'hdis_office.district_code = haod.office_district');
+    $query->leftJoin('housing_flat_type', 'hft', 'hft.flat_type_id = hnaa.flat_type_id');
 
+    $query->fields('hoa',array('application_no','date_of_application','computer_serial_no','date_of_verified','online_application_id'));
+    $query->fields('ha', array('applicant_name','guardian_name','date_of_birth','mobile_no','gender','permanent_street','permanent_city_town_village','permanent_post_office','permanent_pincode','permanent_district','permanent_present_same','present_street','present_city_town_village','present_post_office','present_pincode','present_district'));
+    $query->fields('haod', array('ddo_id', 'applicant_designation', 'applicant_headquarter', 'applicant_posting_place', 'pay_in_the_pay_band', 'date_of_joining','date_of_retirement', 'office_name', 'office_street', 'office_city_town_village', 'office_post_office', 'office_pin_code', 'hrms_id', 'office_district', 'office_phone_no'));
+    $query->addField('hnaa', 'allotment_category');
+    $query->addField('hft', 'flat_type');
+    $query->fields('hd', array('ddo_designation', 'ddo_address'));
+    $query->addField('hdis', 'district_name');
+    $query->addField('u', 'mail');
+    
+    $query->condition('hoa.status','housingapprover_approved_1','=');
+    $query->condition('haod.is_active','1','=');
+    $query->condition('hoa.online_application_id', $dec_online_application_id);
+
+    $result =$query->execute();
+		$data = $result->fetchObject();
+    // print_r($data);die;
+
+    $present_address_parts = array_filter([
+			$data->present_street ?? '',
+			$data->present_city_town_village ?? '',
+			$data->present_post_office ? 'P.O- ' . $data->present_post_office : '',
+			$data->present_district_name ?? '',
+			$data->present_pincode ? '-' . $data->present_pincode : '',
+		]);
+
+		$present_address = !empty($present_address_parts) ? implode(', ', $present_address_parts) : 'Data Not Available';
+
+		$permanent_address_parts = array_filter([
+			$data->permanent_street ?? '',
+			$data->permanent_city_town_village ?? '',
+			$data->permanent_post_office ? 'P.O- ' . $data->permanent_post_office : '',
+			$data->permanent_district_name ?? '',
+			$data->permanent_pincode ? '-' . $data->permanent_pincode : '',
+		]);
+		
+		$permanent_address = !empty($permanent_address_parts) ? implode(', ', $permanent_address_parts) : 'Data Not Available';
+		
+		$office_address_parts = array_filter([
+			$data->office_street ?? '',
+			$data->office_city_town_village ?? '',
+			$data->office_post_office ? 'P.O- ' . $data->office_post_office : '',
+			$data->office_district_name ?? '',
+			$data->office_pin_code ? '-' . $data->office_pin_code : '',
+		]);
+		
+		$office_address = !empty($office_address_parts) ? implode(', ', $office_address_parts) : 'Data Not Available';
+
+  }
+
+  $output = '<div class="table-bottom">
+              <table class="table table-list">
+                <tr>
+                  <th colspan="2" style="background: none repeat scroll 0 0 #0a8bd6dc;color:white;text-align: center;font-size: 18px;line-height: 24px; font-weight: normal;font-family: "Dosis",Arial,Verdana,serif;" class="first">Application Information</th>
+                </tr>
+                <tr>
+                  <th style="background-color:#00000000" width="50%">Application Number:</th>
+                  <td width="50%">'.(isset($data->application_no) ? $data->application_no : 'Data Not Available').'</td>
+                </tr>
+                <tr>
+                  <th style="background-color:#00000000">Date of Application:</th>
+                  <td>'.(isset($data->date_of_application) ? date('d/m/Y', strtotime($data->date_of_application)) : 'Data Not Available').'</td>
+                </tr>
+                <tr>
+                  <th style="background-color:#00000000" width="50%">Allotment Reason:</th>
+                  <td width="50%">'.(isset($data->allotment_category) ? $data->allotment_category : 'Data Not Available').'</td>
+                </tr>
+                <tr>
+                  <th style="background-color:#00000000" width="50%">Applied for flat type:</th>
+                  <td width="50%">'.(isset($data->flat_type) ? $data->flat_type : 'Data Not Available').'</td>
+                </tr>
+                <tr>
+                  <th colspan="2" style="background: none repeat scroll 0 0 #0a8bd6dc;color:white;text-align: center;font-size: 18px;line-height: 24px; font-weight: normal;font-family: "Dosis",Arial,Verdana,serif;" class="first">Applicant Personal Information (According to Service Book)</th>
+                </tr>
+                <tr>
+                  <th style="background-color:#00000000">Applicant\'s Name:</th>
+                  <td>'.(isset($data->applicant_name) ? $data->applicant_name : 'Data Not Available').'</td>
+                </tr>
+                <tr>
+                  <th style="background-color:#00000000">Father\'s/ Husband\'s Name:</th>
+                  <td>'.(isset($data->guardian_name) ? $data->guardian_name : 'Data Not Available').'</td>
+                </tr>
+                <tr>
+                  <th style="background-color:#00000000">Present Address</th>
+                  <td>'.$present_address.'</td>
+                </tr>
+                <tr>
+                  <th style="background-color:#00000000">Parmanent Address</th>
+                  <td>'.$permanent_address.'</td>
+                </tr>
+                <tr>
+                  <th style="background-color:#00000000">Gender:</th>
+                  <td>'.(isset($data->gender) ? $data->gender : 'Data Not Available').'</td>
+                </tr>
+                <tr>
+                  <th style="background-color:#00000000">Date of Birth(According to Service Book):</th>
+                  <td>'.(isset($data->date_of_birth) ? date('d/m/Y', strtotime($data->date_of_birth)) : 'Data Not Available').'</td>
+                </tr>
+                <tr>
+                  <th style="background-color:#00000000">Mobile No:</th>
+                  <td>'.(isset($data->mobile_no) ? $data->mobile_no : 'Data Not Available').'</td>
+                </tr>
+                <tr>
+                  <th style="background-color:#00000000">Email ID:</th>
+                  <td>'.(isset($data->mail) ? $data->mail : 'Data Not Available').'</td>
+                </tr>
+                <tr>
+                  <th colspan="2" style="background: none repeat scroll 0 0 #0a8bd6dc;color:white;text-align: center;font-size: 18px;line-height: 24px; font-weight: normal;font-family: "Dosis",Arial,Verdana,serif;" class="first">Applicant Official Information</th>
+                </tr>
+                <tr>
+                  <th style="background-color:#00000000">Employee HRMS ID:</th>
+                  <td>'.(isset($data->hrms_id) ? $data->hrms_id : 'Data Not Available').'</td>
+                </tr>
+                <tr>
+                  <th style="background-color:#00000000">Designation:</th>
+                  <td>'.(isset($data->applicant_designation) ? $data->applicant_designation : 'Data Not Available').'</td>
+                </tr>
+                <tr>
+                  <th style="background-color:#00000000">Office Headquarter:</th>
+                  <td>'.(isset($data->applicant_headquarter) ? $data->applicant_headquarter : 'Data Not Available').'</td>
+                </tr>
+                <tr>
+                  <th style="background-color:#00000000">Place of Posting:</th>
+                  <td>'.(isset($data->applicant_posting_place) ? $data->applicant_posting_place : 'Data Not Available').'</td>
+                </tr>
+                <tr>
+                  <th style="background-color:#00000000">Basic Pay:</th>
+                  <td>'.(isset($data->pay_in_the_pay_band) ? $data->pay_in_the_pay_band : 'Data Not Available').'</td>
+                </tr>
+                <tr>
+                  <th style="background-color:#00000000">Date of Joining:</th>
+                  <td>'.(isset($data->date_of_joining) ? date('d/m/Y', strtotime($data->date_of_joining)) : 'Data Not Available').'</td>
+                </tr>
+                <tr>
+                  <th style="background-color:#00000000">Date of Retirement(According to Service Book):</th>
+                  <td>'.(isset($data->date_of_retirement) ? date('d/m/Y', strtotime($data->date_of_retirement)) : 'Data Not Available').'</td>
+                </tr>
+                <tr>
+                  <th colspan="2" style="background: none repeat scroll 0 0 #0a8bd6dc;color:white;text-align: center;font-size: 18px;line-height: 24px; font-weight: normal;font-family: "Dosis",Arial,Verdana,serif;" class="first">Applicant Office Name and Address</th>
+                </tr>
+                <tr>
+                  <th style="background-color:#00000000">Name of the Office:</th>
+                  <td>'.(isset($data->office_name) ? $data->office_name : 'Data Not Available').'</td>
+                </tr>
+                <tr>
+                  <th style="background-color:#00000000">Office Address:</th>
+                  <td>'.$office_address.'</td>
+                </tr>
+                <tr>
+                  <th style="background-color:#00000000">Office Phone No.:</th>
+                  <td>'.(isset($data->office_phone_no) ? $data->office_phone_no : 'Data Not Available').'</td>
+                </tr>
+                <tr>
+                  <th colspan="2" style="background: none repeat scroll 0 0 #0a8bd6dc;color:white;text-align: center;font-size: 18px;line-height: 24px; font-weight: normal;font-family: "Dosis",Arial,Verdana,serif;" class="first">Applicant DDO Information</th>
+                </tr>
+                <tr>
+                  <th style="background-color:#00000000">DDO District.:</th>
+                  <td>'.(isset($data->district_name) ? $data->district_name : 'Data Not Available').'</td>
+                </tr>
+                <tr>
+                  <th style="background-color:#00000000">DDO Designation:</th>
+                  <td>'.(isset($data->ddo_designation) ? $data->ddo_designation : 'Data Not Available').'</td>
+                </tr>
+                <tr>
+                  <th style="background-color:#00000000">DDO Address :</th>
+                  <td>'.(isset($data->ddo_address) ? $data->ddo_address : 'Data Not Available').'</td>
+                </tr>
+              </table>
+            </div>';
+
+  return $output;
+}
+
+// added dt.13-10-2025 // modified by Moumita on 13-01-2026
+function convert_from_recommended_to_general_category($online_application_id = '', $old_category = 'Recommended') {
+  global $base_root, $base_path, $user_role;
+
+  $dec_online_application_id = decrypt_url($online_application_id);
+  $old_category = decrypt_url($old_category);
+
+  if (db_table_exists('housing_new_allotment_application')) {
+    $update_allotment_category = array('allotment_category' => 'General');
+
+    db_update('housing_new_allotment_application')
+          ->fields($update_allotment_category)
+          ->condition('online_application_id', $dec_online_application_id, '=')
+          ->execute(); 
+
+    $status_conversion_log = array(
+                                  'special_recommend_id' => 0,
+                                  'housing_online_application_id' => $dec_online_application_id,
+                                  'priority_order' => 0,
+                                  'flag' => 'convert_to_general',
+                                  'old_category' => $old_category,
+                                  'new_category' => 'General',
+                                  'created_at' => date('Y-m-d H:i:s')
+    );
+    db_insert('housing_special_recommended_log')->fields($status_conversion_log)->execute();
+    
+    drupal_set_message('Applicant converted to General category with same waiting list'); 
+    if($user_role == 13){
+      drupal_goto('housing-approver-list');
+    }else{
+      drupal_goto('dashboard');
+    }     
+  } else{
+    $error_message = 'Something went wrong.';
+    drupal_set_message(t($error_message), 'error');
+  }
+}
 
 
 

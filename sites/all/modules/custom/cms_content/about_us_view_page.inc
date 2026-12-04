@@ -10,7 +10,6 @@ function about_us_view_page() {
     $content_body = '';
     if(!empty($result)){
         $content_body = '<div class="row">
-                            <h2 class="fw-bold text-body-emphasis">About Us</h2>
                             <p class="text-body-secondary"><b>' . $result->content_description . '</b></p>
                         </div>';
     }

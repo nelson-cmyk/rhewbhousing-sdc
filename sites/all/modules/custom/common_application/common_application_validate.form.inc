@@ -110,44 +110,112 @@
 		}*/
 	}
 	
-	function element_validate_age($element, &$form_state) {
-		if(!empty($form_state['values']['dob'])) {
+	// function element_validate_age($element, &$form_state) {
+	// 	if(!empty($form_state['values']['dob'])) {
 		   
-			 $dob = trim($form_state['values']['dob']);
-			 if(!empty($dob)) {
-			 	$date = DateTime::createFromFormat('d/m/Y', $dob);
-				$dob= $date->format('Y-m-d');
-				if(!validateAge($dob)){
-					form_set_error('dob', 'Check Date of Birth. Minimum age should be 18 Years.');
-				}
-			 }else{
-			 	form_set_error('dob', 'Date of Birth Can\'t be empty.');
-			 }
-		}
-	}
+	// 		 $dob = trim($form_state['values']['dob']);
+	// 		 if(!empty($dob)) {
+	// 		 	$date = DateTime::createFromFormat('d/m/Y', $dob);
+	// 			$dob= $date->format('Y-m-d');
+	// 			if(!validateAge($dob)){
+	// 				form_set_error('dob', 'Check Date of Birth. Minimum age should be 18 Years.');
+	// 			}
+	// 		 }else{
+	// 		 	form_set_error('dob', 'Date of Birth Can\'t be empty.');
+	// 		 }
+	// 	}
+	// }
 	
-	function element_validate_joining_age($element, &$form_state) {
-		if(!empty($form_state['values']['doj'])) {
-			$dob = trim($form_state['values']['dob']);
-			$doj = trim($form_state['values']['doj']);
-			if(!empty($doj)) {
-				$date1 = DateTime::createFromFormat('d/m/Y', $dob);
-				$dob = $date1->format('Y-m-d');
-				$date2 = DateTime::createFromFormat('d/m/Y', $doj);
-				$doj = $date2->format('Y-m-d');
+	function element_validate_age($element, &$form_state) {  // Updated by Subham dt.03-12-2025
+	    if (!empty($form_state['values']['dob'])) {
+
+	        $dob_input = trim($form_state['values']['dob']);
+
+	        if (!empty($dob_input)) {
+
+	            $date = DateTime::createFromFormat('d/m/Y', $dob_input);
+	            $errors = DateTime::getLastErrors();
+
+	            // Check for invalid date format
+	            if ($date === false || $errors['error_count'] > 0 || $errors['warning_count'] > 0) {
+	                form_set_error('dob', 'Invalid date format. Please use DD/MM/YYYY.');
+	                return;
+	            }
+
+	            $dob = $date->format('Y-m-d');
+
+	            if (!validateAge($dob)) {
+	                form_set_error('dob', 'Check Date of Birth. Minimum age should be 18 Years.');
+	            }
+
+	        } else {
+	            form_set_error('dob', 'Date of Birth can\'t be empty.');
+	        }
+	    }
+	} // End
+
+	// function element_validate_joining_age($element, &$form_state) {
+	// 	if(!empty($form_state['values']['doj'])) {
+	// 		$dob = trim($form_state['values']['dob']);
+	// 		$doj = trim($form_state['values']['doj']);
+	// 		if(!empty($doj)) {
+	// 			$date1 = DateTime::createFromFormat('d/m/Y', $dob);
+	// 			$dob = $date1->format('Y-m-d');
+	// 			$date2 = DateTime::createFromFormat('d/m/Y', $doj);
+	// 			$doj = $date2->format('Y-m-d');
 				
-				$d1 = new DateTime($dob);
-				$d2 = new DateTime($doj);
+	// 			$d1 = new DateTime($dob);
+	// 			$d2 = new DateTime($doj);
 				
-				$diff = $d2->diff($d1);
+	// 			$diff = $d2->diff($d1);
 				
-				if($diff->y < 18) {
-					//echo $diff1->y;
-					form_set_error('doj', t('Check Date of Joining. Minimum age should be 18 Years for Joining.'));
-				}
-			}
-		}
-	}
+	// 			if($diff->y < 18) {
+	// 				//echo $diff1->y;
+	// 				form_set_error('doj', t('Check Date of Joining. Minimum age should be 18 Years for Joining.'));
+	// 			}
+	// 		}
+	// 	}
+	// }
+
+	function element_validate_joining_age($element, &$form_state) { // Updated by Subham dt.03-12-2025
+	    if (!empty($form_state['values']['doj'])) {
+
+	        $dob_input = trim($form_state['values']['dob']);
+	        $doj_input = trim($form_state['values']['doj']);
+
+	        if (empty($dob_input) || empty($doj_input)) {
+	            return;
+	        }
+
+	        $date1 = DateTime::createFromFormat('d/m/Y', $dob_input);
+	        $errors1 = DateTime::getLastErrors();
+
+	        if ($date1 === false || $errors1['error_count'] > 0 || $errors1['warning_count'] > 0) {
+	            form_set_error('dob', t('Invalid Date of Birth format. Use DD/MM/YYYY.'));
+	            return;
+	        }
+
+	        $date2 = DateTime::createFromFormat('d/m/Y', $doj_input);
+	        $errors2 = DateTime::getLastErrors();
+
+	        if ($date2 === false || $errors2['error_count'] > 0 || $errors2['warning_count'] > 0) {
+	            form_set_error('doj', t('Invalid Date of Joining format. Use DD/MM/YYYY.'));
+	            return;
+	        }
+
+	        $dob = $date1->format('Y-m-d');
+	        $doj = $date2->format('Y-m-d');
+
+	        $d1 = new DateTime($dob);
+	        $d2 = new DateTime($doj);
+
+	        $diff = $d2->diff($d1);
+
+	        if ($diff->y < 18) {
+	            form_set_error('doj', t('Check Date of Joining. Minimum age should be 18 years.'));
+	        }
+	    }
+	} // End
 	
 	function element_validate_flat_type($element, &$form_state) {
 		$value = trim($element['#value']);

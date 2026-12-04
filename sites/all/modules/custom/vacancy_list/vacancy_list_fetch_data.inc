@@ -88,6 +88,12 @@ function rhe_flat_allotment_list_rst_estate_list($flat_type_id = 0, $flat_status
 	$query->addField('hf','flat_id');
 	$query->addField('hf','flat_no');
 	$query->addField('hf','floor');
+
+	/* Added by Moumita on 03-11-2025 */
+	$query->join('housing_block','hb','hf.block_id = hb.block_id');
+	$query->addField('hb','block_name');
+	/** End */
+
 	$db_and = db_and();
 	$db_and->condition('hf.flat_type_id', $flat_type_id, '=');
 	$db_and->condition('hf.flat_status_id', $flat_status_id, '=');
@@ -124,7 +130,6 @@ function rhe_flat_allotment_list_rst_estate($flat_type_id = 0, $flat_status_id =
 			// }
 
 
-			
 
 			if(trim($data->floor) == 'Ground') {
 				$floor = 'Ground Flr';	
@@ -153,10 +158,10 @@ function rhe_flat_allotment_list_rst_estate($flat_type_id = 0, $flat_status_id =
 			/* dg end 25-07-2025 */
 			
 			if($i == 0){
-				$str.=$data->flat_no.'('.$floor.')';
+				$str.=$data->flat_no.'('.$floor.'-'.$data->block_name.' Block)';
 				$i++;
 			}else{
-				$str.=', '.$data->flat_no.'('.$floor.')';
+				$str.=', '.$data->flat_no.'('.$floor.'-'.$data->block_name.' Block)';
 			}
 		}
 	}

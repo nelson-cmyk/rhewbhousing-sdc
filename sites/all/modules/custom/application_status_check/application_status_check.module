@@ -64,6 +64,38 @@ function application_status_check_menu() {
     'access arguments' => array('common_allotment_view'),
   );
   // End
+
+  // Done By Moumita on 27-01-2026
+    $items['license-extension-list'] = array(
+        'title' => 'License Extension List',
+        'page callback' => 'drupal_get_form',
+        'page arguments' => array('license_extension_list'),
+        'access arguments' => array('common_allotment_view'),
+    );
+
+    $items['license-extension-status/%/%'] = array(
+        'title' => 'License Extension Approve or Reject',
+        'page callback' => 'license_extension_status',
+        'page arguments' => array(1,2),
+        'access arguments' => array('common_allotment_view'),
+    );
+
+    //added by dg 25-03-2026
+    // $items['request-for-license-cancellation/%/%/%/%'] = array(
+    //   'title' => 'Request for License Cancellation',
+    //   'page callback' => 'request_for_license_cancellation',
+    //   'page arguments' => array(1,2,3,4),
+    //   'access arguments' => array('common_allotment_view'),
+    // );
+
+    $items['request-for-license-cancel/%/%/%/%'] = array(
+      'title' => 'Request for License Cancellation',
+      'page callback' => 'drupal_get_form',
+      'page arguments' => array('request_for_license_cancel', 1,2,3,4),
+      'file' => 'request_for_license_cancel.inc',
+      'access arguments' => array('common_allotment_view'),
+    );
+
   return $items;
 }
 
@@ -71,16 +103,16 @@ function application_status_check_menu() {
 function application_status_check_permission() {
   return array(
     'common_allotment_view' => array(
-			'title' => t('Common Allotment View'),
-			'description' => t('Common Allotment View from housing official end')
-		)
+      'title' => t('Common Allotment View'),
+      'description' => t('Common Allotment View from housing official end')
+    )
   );
 }
 /////////debaleena 12-11-2024/////
 
 function search_common_data_fetch($app_id = '', $app_status = ''){
   global $user,$user_role;
-// print_r($user_role);die;
+  // print_r($user_role);die;
   $enc_app_id = decrypt_url($app_id);
   // echo $enc_app_id;die;
   $enc_app_status = decrypt_url($app_status);
@@ -98,40 +130,65 @@ function search_common_data_fetch($app_id = '', $app_status = ''){
     $query->leftJoin('housing_license_application', 'hla', 'hla.online_application_id = hoa.online_application_id');
     $query->leftJoin('housing_occupant_license', 'hol', 'hol.license_application_id = hla.license_application_id');
     $query->addField('ha', 'applicant_name');
-    $query->addField('hoa', 'application_no');
-    $query->addField('hoa', 'online_application_id');
-    $query->addField('haod', 'applicant_official_detail_id');
-    $query->addField('hoa', 'status');
-    $query->addField('hoa', 'date_of_verified');
+    $query->Fields('haod', array('applicant_official_detail_id','uid'));
+    $query->Fields('hoa', array('status', 'date_of_verified', 'online_application_id', 'application_no', 'allow_new_application')); // added allow-new-application on 18-06-2026 by Moumita
     $query->addField('hasm', 'status_description');
-    $query->addField('hol', 'license_no');
-    $query->addField('hol', 'possession_date');
-    $query->addField('haod', 'uid');
-    $query->addField('hol', 'release_date');
-    //$query->addField('hol', 'existing_occupant_license_no');
-    
+    $query->Fields('hol', array('license_no', 'possession_date', 'release_date'));
+   
+
+
     $query->condition('hoa.online_application_id',$enc_app_id,'=');
     //$query->condition('haod.is_active','1','=');  // added 05-12-2024
 
     $result = $query->execute();
     // $data = $result->fetchAll();
     
-   
+    $header['sl_no'] = array('data' => 'Sl. No.');
     $header['applicant_name'] = array('data' => 'Name');
     $header['application_no'] = array('data' => 'Application Number');
     $header['Status'] = array('data' => 'Status');
-    $header['action'] = array('data' => 'Action', 'width'=>'40%');
+    $header['action'] = array('data' => 'Action');
    
-		$rows =array();
-		$output = '';
-		
-		while($data = $result->fetchObject()) {
-     // echo "<pre>";print_r($data);die;
-			$fields = array();
-			$fields[] = $data->applicant_name;
-			$fields[] = $data->application_no;
-      $fields[] = $data->status_description;
+    $rows =array();
+    $output = '';
+    $i = 1;
+    
+    while($data = $result->fetchObject()) {
+      // echo $data->online_application_id;die;
+      $query2 = db_select('housing_process_flow', 'hpf');  //added by dg 07-04-2026
+      $query2->fields('hpf', array('id', 'short_code', 'status_id'));
+      $query2->condition('hpf.online_application_id', $data->online_application_id);
+      $query2->orderBy('hpf.id', 'DESC');
+      $query2->range(0, 1);
 
+      $result2 = $query2->execute();
+      $process_data = $result2->fetchObject();
+
+      if($data->allow_new_application == 1){ // added by Moumita on 18-06-2026
+        $allow_new_application = 'Yes';
+        $status_description = $data->status_description . ' (New Application Allowed)';
+      }else{
+        $allow_new_application = 'No';
+        $status_description = $data->status_description;
+      }
+
+     // echo "<pre>";print_r($process_data);die;
+      $fields = array();
+      $fields[] = $i++;
+      $fields[] = $data->applicant_name;
+      $fields[] = $data->application_no;
+      if(!empty($process_data) && $process_data->short_code == 'license_cancel_subdiv'){   //added by dg 07-04-2026
+        $fields[] = 'Request to cancel license from subdivision';
+      }else if(!empty($process_data) && $process_data->short_code == 'license_cancel_div'){
+        $fields[] = 'Request to cancel license from Division';
+      }else if(!empty($process_data) && $process_data->short_code == 'license_cancel_ca'){
+        $fields[] = 'License Cancellation Completed by Competent Authority';
+      }else{
+        $fields[] = $status_description;
+      }
+
+      // echo '<pre>';print_r($data);die;
+      $cancel_statuses = ['license_cancel_subdiv', 'license_cancel_div', 'license_cancel_ca']; //added by dg 27-03-2026
       if($user_role == 7){
         // print_r($data);die;
         if($data->license_no != '' && $data->possession_date != '' && $data->release_date){
@@ -193,8 +250,8 @@ function search_common_data_fetch($app_id = '', $app_status = ''){
                                   ->condition('hac.cancellation_type', 'offer-letter')
                                   ->countQuery();
             $count = $query->execute()->fetchField();
-            //echo $count;die;
-            if($count < 2){
+            
+            if($count >= 1){ // Added by Subham dt.18-12-2025 (if data is visible in 'housing_auto_cancellation' table then only 'if' condition will execute)
               $fields[] = l(
                 ' View',
                 'common-application-view-det/'. $app_id.'/'.$app_status,
@@ -202,15 +259,16 @@ function search_common_data_fetch($app_id = '', $app_status = ''){
                     'html'=>TRUE,
                     'attributes'=> array('class'=>array('btn fa fa-eye bg-primary btn-sm px-4 rounded-pill text-white fw-bolder')),
                 )
-                ).' '.
-               l(
-                ' Extend Offer Letter',
-                'request-for-offer-letter-extension/'. $app_id.'/'.$app_status.'/'.encrypt_url($data->uid).'/'.encrypt_url($data->applicant_official_detail_id).'/'. encrypt_url($data->date_of_verified), //
-                array(
-                    'html'=>TRUE,
-                    'attributes'=> array('class'=>array('btn fa fa-history bg-primary btn-sm px-4 rounded-pill text-white fw-bolder')),
-                )
-              );
+                );
+              //   .' '.
+              //  l(
+              //   ' Extend Offer Letter',
+              //   'request-for-offer-letter-extension/'. $app_id.'/'.$app_status.'/'.encrypt_url($data->uid).'/'.encrypt_url($data->applicant_official_detail_id).'/'. encrypt_url($data->date_of_verified), //
+              //   array(
+              //       'html'=>TRUE,
+              //       'attributes'=> array('class'=>array('btn fa fa-history bg-primary btn-sm px-4 rounded-pill text-white fw-bolder')),
+              //   )
+              // );
             }else{
               $fields[] = l(
                 'View',
@@ -230,7 +288,8 @@ function search_common_data_fetch($app_id = '', $app_status = ''){
                                   ->countQuery();
             $count = $query->execute()->fetchField();
             //echo $count;die;
-            if($count < 2){
+            // if($count < 2){ // Turned off by Subham dt.18-12-2025
+            if($count == 1){ // Added by Subham dt.18-12-2025 (if data is visible in 'housing_auto_cancellation' table then only 'if' condition will execute)
               $fields[] = l(
                 'View',
                 'common-application-view-det/'. $app_id.'/'.$app_status,
@@ -258,26 +317,82 @@ function search_common_data_fetch($app_id = '', $app_status = ''){
               );
             }
           } /// End by Subham 06-12-2024
-        }else if($data->license_no != '' ){
+        }else if($data->license_no != '' && !in_array($data->status, $cancel_statuses) && !in_array($process_data->short_code, $cancel_statuses)){   //updated by dg 25-03-2026
+            // echo "<pre>";print_r($data);die;
+            $buttons .=
+              l(
+                  'View',
+                  'common-application-view-det/' . $app_id . '/' . $app_status,
+                  array(
+                      'html' => TRUE,
+                      'attributes' => array('class' => array('btn fa fa-eye bg-primary btn-sm px-4 rounded-pill text-white fw-bolder'),'title' => 'For View Application Details'),
+                  )
+              ) . ' ' .
+
+              l(
+                  'Add possession Details',
+                  'add-possession-det/' . $app_id . '/' . $app_status,
+                  array(
+                      'html' => TRUE,
+                      'attributes' => array('class' => array('btn bg-success btn-sm px-4 fa fa-plus rounded-pill text-white fw-bolder'),'title' => 'Request For Add Possession Details'),
+                  )
+              ) . ' ' .
+
+              l(
+                  'Extend License',
+                  'request-for-license-extension/' . $app_id . '/' . $app_status . '/' . encrypt_url($data->uid) . '/' . encrypt_url($data->applicant_official_detail_id),
+                  array(
+                      'html' => TRUE,
+                      'attributes' => array('class' => array('btn fa fa-history bg-primary btn-sm px-4 rounded-pill text-white fw-bolder'),'title' => 'Request For License Extension'),
+                  )
+              );
+ 
+          if ($data->status == 'license_extended') {
+            // echo "<pre>";print_r($data);die;
+              $buttons .= ' ' .
+                l(
+                    'License Cancellation',
+                    'request-for-license-cancel/' . $app_id . '/' . $app_status . '/' . encrypt_url($data->uid) . '/' . encrypt_url($data->applicant_official_detail_id),
+                    array(
+                        'html' => TRUE,
+                        'attributes' => array(
+                            'class' => array('btn fa fa-close bg-danger btn-sm px-4 rounded-pill text-white fw-bolder'),
+                            'title' => 'Request to Division For License Cancellation',
+                            'onclick' => "return confirm('Are you sure you want to cancel the license? This action will cancel the allotment and cannot be reversed.');"
+                        ),
+                    )
+                );
+          }
+          $fields[] = $buttons;
+
+        }else if(!empty($process_data->short_code) && ($process_data->short_code == 'license_cancel_subdiv' || $process_data->short_code == 'license_cancel_div' || $process_data->short_code == 'license_cancel_ca')){
           $fields[] = l(
             'View',
-            'common-application-view-det/'. $app_id.'/'.$app_status, 
+            'common-application-view-det/'. $app_id.'/'.$app_status, //
             array(
                 'html'=>TRUE,
                 'attributes'=> array('class'=>array('btn fa fa-eye bg-primary btn-sm px-4 rounded-pill text-white fw-bolder')),
             )
-            )
-            .' '.
-    
-          l(
-            '  Add possession Details',
-            'add-possession-det/'. $app_id.'/'.$app_status, 
+            );   //added by dg 27-03-2026
+
+        }else if(strpos($data->application_no, 'EO') === 0){   //added by dg 23-03-2026
+          $fields[] = l(
+            'View',
+            'common-application-view-det/'. $app_id.'/'.$app_status,
             array(
                 'html'=>TRUE,
-                'attributes'=> array('class'=>array('btn bg-success btn-sm px-4 fa fa-plus rounded-pill text-white fw-bolder')),
+                'attributes'=> array('class'=>array('btn fa fa-eye bg-primary btn-sm px-4 rounded-pill text-white fw-bolder')),
             )
-            );
-
+          ).' '.
+          l(
+            'Add Release Date',
+            'add-release-date/'. $app_id.'/'.$app_status,
+            array(
+                'html'=>TRUE,
+                'attributes'=> array('class'=>array('btn fa fa-plus bg-secondary btn-sm px-4 rounded-pill text-white fw-bolder')),
+            )
+          );
+          
         }else{
           // echo 'hiii';die;
           $fields[] = l(
@@ -290,34 +405,96 @@ function search_common_data_fetch($app_id = '', $app_status = ''){
             );
         }
       }else if($user_role == 6 || $user_role == 10 || $user_role == 13){
-        $fields[] = l(
+        if($user_role == 6 || $user_role == 10){
+
+          if($data->allow_new_application == 1){ // added by Moumita on 18-06-2026
+            $allow_new_application = 'Already Allowed';
+            $url_allow = '#';
+            $class_allow = 'btn-secondary';
+          }else{
+            $allow_new_application = 'Allow To Apply New Application';
+            $url_allow = 'allow-new-application/'. $app_id;
+            $class_allow = 'btn-primary';
+          }
+
+          $fields[] = l(
           'View',
           'common-application-view-det/'. $app_id.'/'.$app_status, //
           array(
               'html'=>TRUE,
               'attributes'=> array('class'=>array('btn fa fa-eye bg-primary btn-sm px-4 rounded-pill text-white fw-bolder')),
           )
-          );
+          ).
+          l($allow_new_application,$url_allow, array('html'=>TRUE,'attributes'=> array('class'=>array('btn fa fa-check btn-sm px-4 rounded-pill text-white fw-bolder', $class_allow)),));
 
-      }else if($user_role == 13){  // added this role condition by dg 24-07-2025
-        if($data->license_no != ''){
-           $query = db_select('housing_license_application', 'hla');
-          $query->innerJoin('housing_occupant_license', 'hol', 'hla.license_application_id = hol.license_application_id');
-          $query->innerJoin('housing_online_application', 'hoa', 'hoa.online_application_id = hla.online_application_id');
-          $query->innerJoin('housing_applicant_official_detail', 'haod', 'haod.applicant_official_detail_id = hoa.applicant_official_detail_id');
-          $query->fields('hol', array('license_issue_date','license_no','possession_date'));
-          $query->fields('haod', array('uid','applicant_official_detail_id'));
+        }else if($user_role == 13){ 
+          $offer_letter_extension_link = '';
+          $query1 = db_select('housing_auto_cancellation', 'hac')
+                                  ->fields('hac', array())
+                                  ->condition('hac.online_application_id', $data->online_application_id, '=')
+                                  ->condition('hac.cancellation_type', 'offer-letter')
+                                  ->countQuery();
+          $count1 = $query1->execute()->fetchField();
+          // if($count1 >= 1){ // Added by Moumita on 27-02-2026
+          if($count1 == 1){    // Added by Jyoti on 10-06-2026 (eta kora holo karon Extend Offer Letter button ta 30 days over hoar por o show korchilo)
+            $offer_letter_extension_link = l(
+                ' Extend Offer Letter',
+                'request-for-offer-letter-extension/'. $app_id.'/'.$app_status.'/'.encrypt_url($data->uid).'/'.encrypt_url($data->applicant_official_detail_id).'/'. encrypt_url($data->date_of_verified), //
+                array(
+                    'html'=>TRUE,
+                    'attributes'=> array('class'=>array('btn fa fa-history bg-primary btn-sm px-4 rounded-pill text-white fw-bolder')),
+                )
+            );
+          }
 
-          $query->condition('hla.online_application_id',$enc_app_id,'=');
-          $db_or = db_or();
-          $db_or->condition('hoa.status', 'license_generate', '=');
-          $db_or->condition('hoa.status', 'license_extended', '='); 
-          $query->condition($db_or);
-          $result = $query->execute();
+           // added this role condition by dg 24-07-2025
+            if($data->license_no != ''){
+              $query = db_select('housing_license_application', 'hla');
+              $query->innerJoin('housing_occupant_license', 'hol', 'hla.license_application_id = hol.license_application_id');
+              $query->innerJoin('housing_online_application', 'hoa', 'hoa.online_application_id = hla.online_application_id');
+              $query->innerJoin('housing_applicant_official_detail', 'haod', 'haod.applicant_official_detail_id = hoa.applicant_official_detail_id');
+              $query->fields('hol', array('license_issue_date','license_no','possession_date'));
+              $query->fields('haod', array('uid','applicant_official_detail_id'));
 
-          $data = $result->fetchObject();
-          
-            if($data->possession_date == ''){
+              $query->condition('hla.online_application_id',$enc_app_id,'=');
+              $db_or = db_or();
+              $db_or->condition('hoa.status', 'license_generate', '=');
+              $db_or->condition('hoa.status', 'license_extended', '='); 
+              $query->condition($db_or);
+              $result = $query->execute();
+
+              $data = $result->fetchObject();
+              
+                if($data->possession_date == ''){
+                  $fields[] = l(
+                    'View',
+                    'common-application-view-det/'. $app_id.'/'.$app_status, //
+                    array(
+                        'html'=>TRUE,
+                        'attributes'=> array('class'=>array('btn fa fa-eye bg-primary btn-sm px-4 rounded-pill text-white fw-bolder')),
+                    )
+                    ). $offer_letter_extension_link ;
+                    /*.' '.
+                    l(
+                      ' Extend License',
+                      'request-for-license-extension/'. $app_id.'/'.$app_status.'/'.encrypt_url($data->uid).'/'.encrypt_url($data->applicant_official_detail_id), 
+                      array(
+                          'html'=>TRUE,
+                          'attributes'=> array('class'=>array('btn fa fa-history bg-primary btn-sm px-4 rounded-pill text-white fw-bolder')),
+                      )
+                    );*/
+
+                }else if($data->possession_date != ''){
+                  $fields[] = l(
+                    'View',
+                    'common-application-view-det/'. $app_id.'/'.$app_status, //
+                    array(
+                        'html'=>TRUE,
+                        'attributes'=> array('class'=>array('btn fa fa-eye bg-primary btn-sm px-4 rounded-pill text-white fw-bolder')),
+                    )
+                    ). $offer_letter_extension_link;
+                }
+            }else{ // added by Moumita 17-12-2025
               $fields[] = l(
                 'View',
                 'common-application-view-det/'. $app_id.'/'.$app_status, //
@@ -325,84 +502,59 @@ function search_common_data_fetch($app_id = '', $app_status = ''){
                     'html'=>TRUE,
                     'attributes'=> array('class'=>array('btn fa fa-eye bg-primary btn-sm px-4 rounded-pill text-white fw-bolder')),
                 )
-                ).' '.
-                l(
-                  ' Extend License',
-                  'request-for-license-extension/'. $app_id.'/'.$app_status.'/'.encrypt_url($data->uid).'/'.encrypt_url($data->applicant_official_detail_id), 
-                  array(
-                      'html'=>TRUE,
-                      'attributes'=> array('class'=>array('btn fa fa-history bg-primary btn-sm px-4 rounded-pill text-white fw-bolder')),
-                  )
-                );
-
-            }else if($data->possession_date != ''){
-              $fields[] = l(
-                'View',
-                'common-application-view-det/'. $app_id.'/'.$app_status, //
-                array(
-                    'html'=>TRUE,
-                    'attributes'=> array('class'=>array('btn fa fa-eye bg-primary btn-sm px-4 rounded-pill text-white fw-bolder')),
-                )
-                );
+                ). $offer_letter_extension_link;
             }
         }
       }
-        
-
       
+      $rows[] = $fields;
+    }
+
+    
+
+    $variables = array(
+      'attributes' => array('class'=>array('table table-list table-striped')),
+      'header' => $header,
+      'rows' => $rows,
+      'sticky' => true,
+      'empty' => t("No data found!") // The message to be displayed if table is empty
+      );
+      //end
+    //sd turned off 21-06-2024
+    if(count($rows) > 0) {
+      // Render using Drupal's render API.
+      $build['datatable'] = array(
+        '#theme' => 'datatable',
+        '#header' => $header,
+        '#rows' => $rows,
+        '#attributes' => array(),
+      );
       
-			$rows[] = $fields;
-		}
-
-		
-
-		$variables = array(
-			'attributes' => array('class'=>array('table table-list table-striped')),
-			'header' => $header,
-			'rows' => $rows,
-			'sticky' => true,
-			'empty' => t("No data found!") // The message to be displayed if table is empty
-		  );
-  		//end
-		//sd turned off 21-06-2024
-		if(count($rows) > 0) {
-			// Render using Drupal's render API.
-			$build['datatable'] = array(
-			  '#theme' => 'datatable',
-			  '#header' => $header,
-			  '#rows' => $rows,
-			  '#attributes' => array(),
-			);
-			
-			// Or, render using a theme function.
-			$variables = array(
-			  'attributes' => array('class'=>array('table table-list table-striped')),
-			  'header' => $header,
-			  'rows' => $rows,
-			);
-			
-			$output = theme('datatable', $variables);
-		}
-		else {
-			$output = '<div>
-							<table class="datatable_no_data_found table table-list">
-								<tr class="tr_no_data_found">
-									<th class="th_no_data_found"></th>
-								</tr>
-								<tr class="tr_no_data_found">
-									<td class="td_no_data_found">No data found!</td>
-								</tr>
-							</table>
-						</div>';
-		}
-	
-	return $output;
+      // Or, render using a theme function.
+      $variables = array(
+        'attributes' => array('class'=>array('table table-list table-striped')),
+        'header' => $header,
+        'rows' => $rows,
+      );
+      
+      $output = theme('datatable', $variables);
+    }
+    else {
+      $output = '<div>
+              <table class="datatable_no_data_found table table-list">
+                <tr class="tr_no_data_found">
+                  <th class="th_no_data_found"></th>
+                </tr>
+                <tr class="tr_no_data_found">
+                  <td class="td_no_data_found">No data found!</td>
+                </tr>
+              </table>
+            </div>';
+    }
+  
+  return $output;
   }
 }
-
-
-
-
 
 ///////end//////
 
@@ -419,10 +571,10 @@ function common_applicant_data_fetch($app_id = '', $app_status = '') {
               FROM 
               housing_online_application hoa
               INNER JOIN housing_applicant_official_detail haod ON hoa.applicant_official_detail_id = haod.applicant_official_detail_id
-              INNER JOIN housing_ddo hd ON hd.ddo_id = haod.ddo_id
-              INNER JOIN housing_district hds ON hds.district_code = hd.district_code
+              LEFT JOIN housing_ddo hd ON hd.ddo_id = haod.ddo_id
+              LEFT JOIN housing_district hds ON hds.district_code = hd.district_code
               INNER JOIN housing_pay_band_categories hpb ON hpb.pay_band_id = haod.pay_band_id
-              INNER JOIN housing_applicant ha ON ha.uid = haod.uid
+              INNER JOIN housing_applicant ha ON ha.housing_applicant_id = haod.housing_applicant_id
               INNER JOIN users u ON u.uid = haod.uid
               INNER JOIN housing_allotment_status_master hasm ON hasm.short_code = hoa.status
               LEFT JOIN housing_new_allotment_application hna ON hna.online_application_id = hoa.online_application_id
@@ -467,7 +619,7 @@ function common_applicant_data_fetch($app_id = '', $app_status = '') {
       $output['present_city_town_village'] ?? '',
       $output['present_post_office'] ? 'P.O- ' . $output['present_post_office'] : '',
       $output['present_district_name'] ?? '',
-      $output['present_pincode'] ? '-' . $output['present_pincode'] : '',
+      $output['present_pincode'] ? 'Pin-' . $output['present_pincode'] : '',
     ]);
 
     $present_address = !empty($present_address_parts) ? implode(', ', $present_address_parts) : 'Not Available';
@@ -477,7 +629,7 @@ function common_applicant_data_fetch($app_id = '', $app_status = '') {
       $output['permanent_city_town_village'] ?? '',
       $output['permanent_post_office'] ? 'P.O- ' . $output['permanent_post_office'] : '',
       $output['permanent_district_name'] ?? '',
-      $output['permanent_pincode'] ? '-' . $output['permanent_pincode'] : '',
+      $output['permanent_pincode'] ? 'Pin-' . $output['permanent_pincode'] : '',
     ]);
     
     $permanent_address = !empty($permanent_address_parts) ? implode(', ', $permanent_address_parts) : 'Not Available';
@@ -487,7 +639,7 @@ function common_applicant_data_fetch($app_id = '', $app_status = '') {
       $output['office_city_town_village'] ?? '',
       $output['office_post_office'] ? 'P.O- ' . $output['office_post_office'] : '',
       $output['office_district_name'] ?? '',
-      $output['office_pin_code'] ? '-' . $output['office_pin_code'] : '',
+      $output['office_pin_code'] ? 'Pin-' . $output['office_pin_code'] : '',
     ]);
     
     $office_address = !empty($office_address_parts) ? implode(', ', $office_address_parts) : 'Not Available';
@@ -510,9 +662,10 @@ function common_applicant_data_fetch($app_id = '', $app_status = '') {
       $str = $output['flat_type'].' (Rs. '.$output['scale_from'].'/- to Rs. '.$output['scale_to'].'/-)';
     }
 
-    
+    $get_status_id = get_status_id($enc_app_status); //added by dg 21-04-2026
 
-    if ($enc_app_status == 'allotted' || $enc_app_status == 'housing_official_approved' || $enc_app_status == 'housing_official_reject' || $enc_app_status == 'offer_letter_generate' || $enc_app_status == 'applicant_acceptance' || $enc_app_status == 'applicant_reject' || $enc_app_status == 'ddo_verified_2' || $enc_app_status == 'ddo_rejected_2' || $enc_app_status == 'housing_sup_approved_2' || $enc_app_status == 'housing_sup_reject_2' || $enc_app_status == 'license_generate' || $enc_app_status == 'existing_occupant' || $enc_app_status == 'applied' || $enc_app_status == 'offer_letter_cancel' || $enc_app_status == 'license_cancel' || $enc_app_status == 'applicant_acceptance') {
+    if($get_status_id >= 9 && $get_status_id != 21){  //added by dg 21-04-2026
+    // if ($enc_app_status == 'allotted' || $enc_app_status == 'housing_official_approved' || $enc_app_status == 'housing_official_reject' || $enc_app_status == 'offer_letter_generate' || $enc_app_status == 'applicant_acceptance' || $enc_app_status == 'applicant_reject' || $enc_app_status == 'ddo_verified_2' || $enc_app_status == 'ddo_rejected_2' || $enc_app_status == 'housing_sup_approved_2' || $enc_app_status == 'housing_sup_reject_2' || $enc_app_status == 'license_generate' || $enc_app_status == 'existing_occupant' || $enc_app_status == 'applied' || $enc_app_status == 'offer_letter_cancel' || $enc_app_status == 'license_cancel' || $enc_app_status == 'applicant_acceptance' || $enc_app_status == 'housingapprover_approved_2' || $enc_app_status == 'housing_approver_reject_2' || $enc_app_status == 'flat_possession_taken'|| $enc_app_status == 'license_extended' || $enc_app_status == 'flat_released') {  //added by dg last two housing_approver status 07-12-2025, last three status added by Subham dt.08-04-2026
 
       $query_get = db_select('housing_occupant_license', 'hol');
       $query_get->innerjoin('housing_license_application','hla','hla.license_application_id = hol.license_application_id');
@@ -528,27 +681,26 @@ function common_applicant_data_fetch($app_id = '', $app_status = '') {
         $select_str = ", hol.possession_date";
         $quer_str = " INNER JOIN housing_license_application hla ON hla.online_application_id = hoa.online_application_id
         INNER JOIN housing_occupant_license hol ON hol.license_application_id = hla.license_application_id";
-   
       }
 
-
-        $query2 = "SELECT he.estate_name, he.estate_address, hft.flat_type, hf.floor, hf.flat_no, hf.block_id, hb. block_name ".$select_str."
-                  FROM housing_online_application hoa
-                  INNER JOIN housing_applicant_official_detail haod ON haod.applicant_official_detail_id = hoa.applicant_official_detail_id
-                  INNER JOIN housing_flat_occupant hfo ON hfo.online_application_id = hoa.online_application_id
-                  INNER JOIN housing_flat hf ON hf.flat_id = hfo.flat_id
-                  INNER JOIN housing_estate he ON he.estate_id = hf.estate_id
-                  INNER JOIN housing_flat_type hft ON hft.flat_type_id = hf.flat_type_id
-                  INNER JOIN housing_block hb ON hf.block_id = hb.block_id
-                  ".$quer_str."                  
-                  WHERE hoa.online_application_id = :enc_app_id";
-                  // echo $query2;die;
-                  // ----debaleena 13-11-2024------
-                  //  --INNER JOIN housing_license_application hla ON hla.online_application_id = hoa.online_application_id
-                  //  --INNER JOIN housing_occupant_license hol ON hol.license_application_id = hla.license_application_id."
-                  // ------------end--------------
-        $result2 = db_query($query2, [':enc_app_id' => $enc_app_id]);
-        $extra_query = $result2->fetchAssoc();
+      $query2 = "SELECT he.estate_name, he.estate_address, hft.flat_type, hf.floor, hf.flat_no, hf.block_id, hb. block_name ".$select_str."
+                FROM housing_online_application hoa
+                INNER JOIN housing_applicant_official_detail haod ON haod.applicant_official_detail_id = hoa.applicant_official_detail_id
+                INNER JOIN housing_flat_occupant hfo ON hfo.online_application_id = hoa.online_application_id
+                INNER JOIN housing_flat hf ON hf.flat_id = hfo.flat_id
+                INNER JOIN housing_estate he ON he.estate_id = hf.estate_id
+                INNER JOIN housing_flat_type hft ON hft.flat_type_id = hf.flat_type_id
+                INNER JOIN housing_block hb ON hf.block_id = hb.block_id
+                ".$quer_str."                  
+                WHERE hoa.online_application_id = :enc_app_id";
+                // echo $query2;die;
+                // ----debaleena 13-11-2024------
+                //  --INNER JOIN housing_license_application hla ON hla.online_application_id = hoa.online_application_id
+                //  --INNER JOIN housing_occupant_license hol ON hol.license_application_id = hla.license_application_id."
+                // ------------end--------------
+      $result2 = db_query($query2, [':enc_app_id' => $enc_app_id]);
+      $extra_query = $result2->fetchAssoc();
+      // print_r($extra_query);die;
     } else {
         $extra_query = array();
         if (isset($query2)) {
@@ -556,8 +708,6 @@ function common_applicant_data_fetch($app_id = '', $app_status = '') {
           $extra_query = $result2->fetchAssoc();
         }
     }
-
-
 
     // For print estate preference data
     if(!empty($esate_pref)){
@@ -573,9 +723,23 @@ function common_applicant_data_fetch($app_id = '', $app_status = '') {
     }else{
       $output = $output;
     }
+
+    // get document info
+    $fetchDoc = get_applicant_upload_docs($enc_app_id);
+    // echo '<pre>'; print_r($fetchDoc); die($app_id);
+    $extra_doc_link = '';
+    if(!empty($fetchDoc->fetchAssoc())){
+      $doc_data = $fetchDoc->fetchObject();
+      if($doc_data->extra_doc_path != '' ){ 
+        $doc_path = file_create_url($doc_data->extra_doc_path);
+          $extra_doc_link = l(' Download Supporting Document', $doc_path, array('attributes' => array('target' => '_blank', 'class' => array('btn bg-primary px-6 rounded-pill text-white fw-bolder mb-2 fa fa-download')), 'html' => TRUE)).'<br/>';
+      }else{
+        $extra_doc_link = '<span color="red">Supporting Document Not Uploaded<br/></span>';
+      }
+    }
     
     // print_r($extra_query);die;
-    $display_output = '
+    $display_output = $extra_doc_link. '
       <div class="table-bottom">
         <table class="table table-list">
           <tr>
@@ -595,7 +759,7 @@ function common_applicant_data_fetch($app_id = '', $app_status = '') {
           </tr>
           <tr>
             <th style="background-color:#00000000">Application Status:</th>
-            <td>'.$output['status_description'].'</td>
+            <td><strong style="color:#007bff;">'.$output['status_description'].'</strong></td>
           </tr>
           <tr>
             <th colspan="2" style="background: none repeat scroll 0 0 #473a39;color:white;text-align: center;font-size: 18px;line-height: 24px; font-weight: normal;font-family: "Dosis",Arial,Verdana,serif;" class="first">Applicant Personal Information (According to Service Book)</th>
@@ -745,11 +909,171 @@ function common_applicant_data_fetch($app_id = '', $app_status = '') {
           </tr>
           <tr>
             <th style="background-color:#00000000">Possession Date:</th>
-            <td>'.(isset($extra_query['possession_date']) ? $extra_query['possession_date'] : 'N/A').'</td>
+            <td>'.(isset($output['possession_date']) && $output['possession_date'] != '' ? implode('/', array_reverse(explode('-', $output['possession_date']))) : 'N/A').'</td>
           </tr>
         </table>
       </div>';
       
       return $display_output;
+  }
 }
+
+function license_extension_list($form, &$form_state) {
+    global $user, $user_role;
+
+    // $userrole_arr = array(7,8);
+    $userrole_arr = array(8); // added by Moumita on 19-03-2026
+
+    if(in_array($user_role, $userrole_arr, '===' )){
+      $header_str = '<th>Action</th>';
+    }else{
+      $header_str = '';
+    }
+  
+    // get license_generate and license_extended application list
+
+    $sql = db_select('housing_license_offer_letter_extension', 'hlole');
+    $sql->fields('hlole', array());
+    $sql->innerJoin('housing_online_application', 'hoa', 'hoa.online_application_id = hlole.online_application_id');
+    $sql->fields('hoa', array('status','application_no','online_application_id'));
+    $sql->innerJoin('housing_applicant_official_detail', 'haod', 'haod.applicant_official_detail_id = hoa.applicant_official_detail_id');
+    $sql->fields('haod',array('hrms_id','applicant_official_detail_id'));
+    $sql->innerJoin('housing_applicant', 'ha', 'ha.housing_applicant_id = haod.housing_applicant_id');
+    $sql->fields('ha', array('applicant_name'));
+    $sql->addField('hlole','status','request_status');
+    $sql->condition('hlole.status', array('license_extention_request','license_extended'), 'IN');
+    $excute = $sql->execute();
+
+    // echo '<pre>'; print_r($excute->fetchAll()); die;
+
+    if($excute->rowCount() > 0){
+        $output = '<table class="table table-bordered">
+                    <thead>
+                    <tr>
+                        <th>Applicant Name</th>
+                        <th>Application No.</th>
+                        <th>HRMS ID</th>
+                        <th>Reason for Extension</th>
+                        <th>Supporting Document</th>
+                        <th>Extended Upto</th>
+                        <th>Status</th>
+                        '.$header_str.'
+                    </tr>
+                    </thead>
+                    <tbody>';
+        foreach($excute->fetchAll() as $record){
+            $existing_reason = ucwords(str_replace('_',' ',$record->reason_for_extension));
+            $existing_other_reason = $record->reason_for_extension_other;
+            $existing_doc_fid = $record->doc_fid;
+            $existing_extended_upto = date('d/m/Y',strtotime($record->extended_upto));
+            $status = ucwords(str_replace('_',' ',$record->request_status));
+
+            // Load file details
+            $file = file_load($existing_doc_fid);
+            // Condition added by Subham dt.23-03-2026
+            if (!empty($existing_doc_fid) && ($file = file_load($existing_doc_fid))) {
+              $file_url = file_create_url($file->uri);
+              $file_link = l('<i class="fa fa-file-pdf-o"></i> View', $file_url, array('attributes' => array('target' => '_blank', 'class' => 'btn btn-sm btn-info'), 'html' => TRUE));
+            } else {
+              $file_link = '<span style="font-size: 0.8em; color: #666;">File not available to download</span>';
+            }
+            
+            $onclickapp="return confirm('Are you sure you want to approve?')";
+
+            $approve_link = l('<span class="fa fa-check"></span> Approve', 'license-extension-status/'.encrypt_url($record->online_application_id).'/approve', array('html'=>TRUE, 'attributes' => array('onclick' => $onclickapp, 'class' => array('btn btn-sm btn-success rounded'))));
+            
+            $onclickrej="return confirm('Are you sure you want to reject?')";
+
+            $reject_link = l('<span class="fa fa-close"></span> Reject', 'license-extension-status/'.encrypt_url($record->online_application_id).'/reject', array('html'=>TRUE, 'attributes' => array('onclick' => $onclickrej, 'class' => array('btn btn-sm btn-danger rounded'))));
+
+            if($record->request_status == 'license_extention_request'){
+                if(in_array($user_role, $userrole_arr, '===' )){
+                $row_str = '<td>' . $approve_link .'<br>'. $reject_link .'</td>';
+              }else{
+                $row_str = '<td></td>';
+              }
+            }else{
+              $row_str = '<td></td>';
+            }
+            
+
+            $output .= '<tr>
+                            <td>' . check_plain($record->applicant_name) . '</td>
+                            <td>' . check_plain($record->application_no) . '</td>
+                            <td>' . check_plain($record->hrms_id) . '</td>
+                            <td>' . check_plain($existing_reason) .'<br>'. check_plain($existing_other_reason) . ' </td>
+                            <td>' . $file_link . '</td>
+                            <td>' . check_plain($existing_extended_upto) . '</td>
+                            <td>' . $status . ' </td>
+                            '.$row_str.'
+                        </tr>';
+            }
+            $output .= '</tbody></table>';
+
+        }else{
+          $output = '<div>
+                          <table class="datatable_no_data_found table table-list">
+                              <tr class="tr_no_data_found">
+                                  <th class="th_no_data_found"> No approval request has been raised </th>
+                              </tr>
+                          </table>
+                      </div>';
+        }
+
+    $form['list_data'] = array(
+    '#type' => 'markup',
+    '#markup' => $output,
+    );
+
+    return $form;
+}
+
+function license_extension_status($online_application_id = '', $action = '') {
+    global $base_root, $base_path, $user; 
+
+    // echo $online_application_id.'<br>'.$action;die;
+    
+    $online_application_id = decrypt_url($online_application_id);
+    $action = $action;
+
+    if($online_application_id !=''){
+        if($action == 'approve'){
+            $update = array('status' => 'license_extended');
+            $msg = 'License Extension Request Approved Successfully.';
+        }else{
+            $update = array('status' => 'license_cancel');
+            $msg = 'License Extension Request Rejected Successfully.';
+        }
+
+        $update_ex = db_update('housing_license_offer_letter_extension')
+        ->fields($update)
+        ->condition('online_application_id', $online_application_id, '=')
+        ->execute();
+        // update housing_online_application status as well
+        $update_online_app = db_update('housing_online_application')
+                        ->fields(array('status' => $update['status']))
+                        ->condition('online_application_id', $online_application_id, '=')
+                        ->execute();
+        
+        $status_id = get_status_id($update['status']);
+
+        // housing_process flow insert
+        $insert = array(
+            'online_application_id' => $online_application_id,
+            'status_id' => $status_id,
+            'uid' => $user->uid,
+            'short_code' => $update['status'],
+            'created_at' => date("Y-m-d H:i:s")
+        );
+
+        db_insert('housing_process_flow')
+            ->fields($insert)
+            ->execute();
+
+        drupal_set_message($msg);
+        drupal_goto('license-extension-list');
+    }else{
+        drupal_set_message('Invalid Request.','error');
+        drupal_goto('license-extension-list');
+    }
 }

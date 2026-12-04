@@ -33,8 +33,8 @@
 		  'access callback' => TRUE,
 		);
 
-		$items['download-and-upload'] = array(
-			'title' => 'Documents Download',
+		$items['download-and-upload/%'] = array(
+			'title' => 'Declaration',
 			'page callback' => 'drupal_get_form',
 			'page arguments' => array('download_and_upload',1),
 			'file' => 'include/download_and_upload.inc',
@@ -103,6 +103,7 @@
 		'hb.block_id = hf.block_id');    //debaleena 29-07-2024
 		$query->fields('ha', array());
 		$query->addField('hoa', 'online_application_id');
+		$query->addField('hoa', 'application_no');
 		$query->addField('hoa', 'status');
 		$query->addField('hfo', 'allotment_no');
 		$query->addField('hfo', 'allotment_date');
@@ -220,7 +221,8 @@
 	function get_applicant_upload_docs($app_id = ''){
 		global $user;
 		// echo $user->uid;die;
-		$query = db_select('housing_online_application_upload_doc', 'haupdoc');
+		// $query = db_select('housing_online_application_upload_doc', 'haupdoc');
+		$query = db_select('housing_new_allotment_application', 'haupdoc');
 		$query->fields('haupdoc', array());
 		if($app_id!=''){
 			$query->condition('haupdoc.online_application_id', $app_id, '=');

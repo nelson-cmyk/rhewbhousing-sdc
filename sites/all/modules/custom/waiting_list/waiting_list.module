@@ -164,7 +164,7 @@
 		$query->innerJoin('housing_ddo', 'hd', 'hd.ddo_id = haod.ddo_id');
 		$query->fields('hd');
 
-		$query->innerJoin('housing_pay_band', 'hpb', 'hpb.pay_band_id = haod.pay_band_id');
+		$query->innerJoin('housing_pay_band_categories', 'hpb', 'hpb.pay_band_id = haod.pay_band_id');
 		$query->fields('hpb');
 
 		$query->leftJoin('housing_new_allotment_application', 'hna', 'hna.online_application_id = hoa.online_application_id');
@@ -254,7 +254,7 @@
 	//fetch application details for view waiting list flat type wise
 	function flat_type_wise_waiting_detail($flat_type_id = '', $app_type = '') {
 		$app_data = array();
-		$app_type = 'NA';
+		//$app_type = 'NA';
 		// echo $flat_type_id;die;
 		if($flat_type_id == 5) {
 
@@ -268,8 +268,9 @@
 							on hnaa.online_application_id = hoa.online_application_id
 							inner join {housing_flat_type} hft on hnaa.flat_type_id = hft.flat_type_id
 							where status = :status and hft.flat_type_id = :flat_type_id 
-							and substring(application_no,1,2) = :app_no
-							order by grade_pay desc, online_application_id asc", 
+							ORDER BY 
+			                regexp_replace(hoa.computer_serial_no, '[^0-9]', '', 'g')::int ASC,
+			                regexp_replace(hoa.computer_serial_no, '[0-9]', '', 'g') ASC",   //added b dg 04-12-2025
 							//array(':status' => 'verified', ':flat_type_id' => $flat_type_id, ':app_no' => 'NA'));
 							//debaleena start//
 							//array(':status' => 'housing_sup_approved_1', ':flat_type_id' => $flat_type_id, ':app_no' => 'NA'));	
@@ -277,6 +278,8 @@
 							//end//
 		} else {
 		
+			/* Start Modified by moumita 17-10-2025*/
+
 			// $result = db_query("select applicant_name, hoa.online_application_id, status, application_no, 	
 			// 				flat_type, computer_serial_no, hnaa.allotment_category, grade_pay
 			// 				from {housing_applicant} ha
@@ -314,6 +317,10 @@
 				                ON hnaa.online_application_id = hoa.online_application_id ";
 				    $sql .= "INNER JOIN {housing_flat_type} hft 
 				                ON hnaa.flat_type_id = hft.flat_type_id ";
+				    //$orderby_con = 'order by cast(hoa.computer_serial_no AS integer) ASC';
+	                $orderby_con = "ORDER BY 
+									regexp_replace(hoa.computer_serial_no, '\\D', '', 'g')::int ASC,
+									regexp_replace(hoa.computer_serial_no, '\\d', '', 'g') ASC";   //added by dg 04-12-2025
 				} elseif ($app_type == 'VS') {
 				    $sql .= "LEFT JOIN {housing_vs_application} hva 
 				                ON hva.online_application_id = hoa.online_application_id ";
@@ -321,6 +328,7 @@
 				                ON hva.flat_type_id = hft.flat_type_id ";
 				    $sql .= "LEFT JOIN {housing_new_allotment_application} hnaa 
 				                ON hnaa.online_application_id = hoa.online_application_id "; // Needed for allotment_category and grade_pay
+				    $orderby_con = 'ORDER BY hoa.online_application_id ASC';
 				} elseif ($app_type == 'CS') {
 				    $sql .= "LEFT JOIN {housing_cs_application} hca 
 				                ON hca.online_application_id = hoa.online_application_id ";
@@ -328,13 +336,8 @@
 				                ON hca.flat_type_id = hft.flat_type_id ";
 				    $sql .= "LEFT JOIN {housing_new_allotment_application} hnaa 
 				                ON hnaa.online_application_id = hoa.online_application_id "; // Needed for allotment_category and grade_pay
+				    $orderby_con = 'ORDER BY hoa.online_application_id ASC';
 				}
-
-				
-				$sql .= "WHERE hoa.status = :status 
-				          AND hft.flat_type_id = :flat_type_id 
-				          AND SUBSTRING(hoa.application_no, 1, 2) = :app_no
-				          ORDER BY hoa.online_application_id ASC";
 
 				/* by dg 24-07-2025 */
 				$codn_arr = array(
@@ -342,9 +345,19 @@
 				    ':flat_type_id' => $flat_type_id,
 				);
 
-				if ($app_type != '') {
-				    $codn_arr[':app_no'] = $app_type;
+
+				if($app_type == 'NA' || $app_type == 'PA'){
+					$where_con = '';
+
+				}else{
+					$where_con = 'AND SUBSTRING(hoa.application_no, 1, 2) = :app_no';
+					$codn_arr[':app_no'] = $app_type;
 				}
+
+				
+				$sql .= " WHERE hoa.status = :status AND hft.flat_type_id = :flat_type_id ".$where_con." ".$orderby_con;
+
+				/* End Modified by moumita 17-10-2025*/
 
 				// Execute query
 				$result = db_query($sql, $codn_arr);
@@ -358,8 +371,8 @@
 
 				//end//
 		}
-		// $data = $result->fetchAll();
-		// echo "<pre>";print_r($data);die;
+		//$data = $result->fetchAll();
+		//echo "<pre>";print_r($sql);die;
 		$i = 1;
 		$j = 0;
 		
@@ -385,9 +398,127 @@
 		 // print_r($app_data);die;
 		return $app_data;
 	}
+
+	//fetch application details for view waiting list flat type wise 19-09-2025 
+	function flat_type_wise_waiting_detail_for_competent_authority($flat_type_id = '') {
+		$app_data = array();
+
+		if($flat_type_id == 5) {
+
+			$result = db_query("select applicant_name, hoa.online_application_id, status, application_no, 	
+							flat_type, computer_serial_no, allotment_category, grade_pay
+							from {housing_applicant} ha
+							inner join {housing_applicant_official_detail} haod on haod.housing_applicant_id = ha.housing_applicant_id
+							inner join {housing_online_application} hoa 
+							on hoa.applicant_official_detail_id = haod.applicant_official_detail_id
+							inner join {housing_new_allotment_application} hnaa 
+							on hnaa.online_application_id = hoa.online_application_id
+							inner join {housing_flat_type} hft on hnaa.flat_type_id = hft.flat_type_id
+							where status = :status and hft.flat_type_id = :flat_type_id 
+							ORDER BY 
+			                regexp_replace(hoa.computer_serial_no, '[^0-9]', '', 'g')::int ASC,
+			                regexp_replace(hoa.computer_serial_no, '[0-9]', '', 'g') ASC",  
+							//array(':status' => 'verified', ':flat_type_id' => $flat_type_id, ':app_no' => 'NA'));
+							//debaleena start//
+							//array(':status' => 'housing_sup_approved_1', ':flat_type_id' => $flat_type_id, ':app_no' => 'NA'));	
+							array(':status' => 'housingapprover_approved_1', ':flat_type_id' => $flat_type_id));  //debaleena 04-09-2024
+							//end//
+		} else {
+		
+			// $result = db_query("select applicant_name, hoa.online_application_id, status, application_no, 	
+			// 				flat_type, computer_serial_no, hnaa.allotment_category, grade_pay
+			// 				from {housing_applicant} ha
+			// 				inner join {housing_applicant_official_detail} haod on haod.housing_applicant_id = ha.housing_applicant_id
+			// 				inner join {housing_online_application} hoa 
+			// 				on hoa.applicant_official_detail_id = haod.applicant_official_detail_id
+			// 				inner join {housing_new_allotment_application} hnaa 
+			// 				on hnaa.online_application_id = hoa.online_application_id
+			// 				left join {housing_vs_application} hva 
+			// 				on hva.online_application_id = hoa.online_application_id
+			// 				left join {housing_cs_application} hca 
+			// 				on hca.online_application_id = hoa.online_application_id
+			// 				inner join {housing_flat_type} hft on hnaa.flat_type_id = hft.flat_type_id
+			// 				where status = :status and hft.flat_type_id = :flat_type_id 
+			// 				and ((substring(application_no,1,2) = :app_no)or(substring(application_no,1,2) = :app_no_pa)or(substring(application_no,1,2) = :app_no_vs)or(substring(application_no,1,2) = :app_no_cs)) 
+			// 				order by online_application_id asc", 
+			// 				//array(':status' => 'verified', ':flat_type_id' => $flat_type_id, ':app_no' => 'NA'));	
+
+			// 				//debaleena start//
+			// 				//array(':status' => 'housing_sup_approved_1', ':flat_type_id' => $flat_type_id, ':app_no' => 'NA'));	
+			// 				array(':status' => 'housingapprover_approved_1', ':flat_type_id' => $flat_type_id, ':app_no' => 'NA', ':app_no_pa' => 'PA', ':app_no_vs' => 'VS', ':app_no_cs' => 'CS'));   //debaleena 04-09-2024
+							//end//
+				//updated by dg 23-07-2025//
+				$sql = "SELECT applicant_name, hoa.online_application_id, status, application_no, 	
+		               flat_type, computer_serial_no, hnaa.allotment_category, grade_pay
+		        FROM {housing_applicant} ha
+		        INNER JOIN {housing_applicant_official_detail} haod 
+		            ON haod.housing_applicant_id = ha.housing_applicant_id
+		        INNER JOIN {housing_online_application} hoa 
+		            ON hoa.applicant_official_detail_id = haod.applicant_official_detail_id ";
+
+				
+				
+				$sql .= "INNER JOIN {housing_new_allotment_application} hnaa 
+				        ON hnaa.online_application_id = hoa.online_application_id ";
+				$sql .= "INNER JOIN {housing_flat_type} hft 
+				        ON hnaa.flat_type_id = hft.flat_type_id ";
+				$sql .= "WHERE hoa.status = :status 
+				          AND hft.flat_type_id = :flat_type_id 
+				          ORDER BY 
+                regexp_replace(hoa.computer_serial_no, '[^0-9]', '', 'g')::int ASC,
+                regexp_replace(hoa.computer_serial_no, '[0-9]', '', 'g') ASC";
+
+				/* by dg 24-07-2025 */
+				$codn_arr = array(
+				    ':status' => 'housingapprover_approved_1',
+				    ':flat_type_id' => $flat_type_id,
+				);
+
+				
+
+				// Execute query
+				$result = db_query($sql, $codn_arr);
+				/* end */
+				// Execute query
+				// $result = db_query($sql, array(
+				//     ':status' => 'housingapprover_approved_1',
+				//     ':flat_type_id' => $flat_type_id,
+				//     ':app_no' => $app_type,
+				// ));
+
+				//end//
+		}
+		// $data = $result->fetchAll();
+		// echo "<pre>";print_r($data);die;
+		$i = 1;
+		$j = 0;
+		
+
+		while($data = $result->fetchObject()) {
+			
+			$app_data[$j]['waiting_no'] = $i;
+			$app_data[$j]['applicant_name'] = $data->applicant_name;
+			$app_data[$j]['application_no'] = $data->application_no;
+			$app_data[$j]['allotment_category'] = $data->allotment_category;
+			$app_data[$j]['flat_type'] = $data->flat_type;
+			if($flat_type_id == 5) {
+				$app_data[$j]['grade_pay'] = $data->grade_pay;
+				$app_data[$j]['computer_serial_no'] = $data->computer_serial_no;	
+			} else {
+				$app_data[$j]['computer_serial_no'] = $data->computer_serial_no;
+			}
+			//$app_data[$j]['status'] = $data->status;
+			$i++;
+			$j++;
+		}
+		// echo $i.'<br>'.$j;die;
+		 // print_r($app_data);die;
+		return $app_data;
+	}
+	
 	
 	function flat_type_wise_waiting_no($application_no = '', $flat_type_id = '') {
-		// echo $flat_type_id;die;
+		// echo $application_no;die;
 
 		$app_data_arr = explode('-', $application_no);
 		$app_type = $app_data_arr[0];
@@ -397,14 +528,36 @@
 		/////debaleena start 11.06.24////
 		$query = db_select('housing_online_application', 'hoa');
 		$query->innerJoin('housing_allotment_status_master', 'hasm','hoa.status = hasm.short_code');
+
+
+		$query->leftJoin('housing_new_allotment_application', 'hna', 'hna.online_application_id = hoa.online_application_id');
+		$query->fields('hna');
+
+		$query->leftJoin('housing_vs_application', 'hva', 'hva.online_application_id = hoa.online_application_id');
+		$query->fields('hva');
+
+		$query->leftJoin('housing_cs_application', 'hca', 'hca.online_application_id = hoa.online_application_id');
+		$query->fields('hca');
+		if($app_type == 'NA' || $app_type == 'PA'){
+			$query->leftJoin('housing_flat_type', 'hft','hna.flat_type_id = hft.flat_type_id');
+		}else if($app_type == 'VS'){
+			$query->leftJoin('housing_flat_type', 'hft','hva.flat_type_id = hft.flat_type_id');
+		}else if($app_type == 'CS'){
+			$query->leftJoin('housing_flat_type', 'hft','hca.flat_type_id = hft.flat_type_id');
+		}
+
+		//$query->leftJoin('housing_flat_type', 'hft', 'hva.flat_type_id = hft.flat_type_id');
+		$query->fields('hft');
+
+
 		//$query->leftJoin('housing_vs_application', 'hva','hva.online_application_id = hoa.online_application_id');
-		$query->addField('hasm', 'status_description');
+		$query->Fields('hasm', array('status_description','applicant_show_status')); //updated by dg 06-03-2026
 		$query->addField('hoa', 'status');
 		$query->condition('hoa.application_no', $application_no);
 	 
 		$result = $query->execute();
 		$result = $result->fetchObject();
-		// echo "<pre>";print_r($app_data);die;
+		// echo "<pre>";print_r($result);die;
 		///end///
 		
 		//if($result->status == 'housing_sup_approved_1')   // by debaleena 11.06.24
@@ -420,7 +573,7 @@
 			} 
 			
 		}else{
-			$flat_type_waiting_no = $result->status_description;
+			$flat_type_waiting_no = $result->applicant_show_status;  ////updated by dg 06-03-2026
 		}
 		
 		return $flat_type_waiting_no;

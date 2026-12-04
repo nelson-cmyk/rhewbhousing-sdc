@@ -1,389 +1,358 @@
 <?php
-// Done by Subham dt.28-05-2025
 function existing_applicant_vs_cs_form($form, &$form_state) {
     global $user;
 
-    // data fetch from hrms log table as read only mode
-    $query = db_select('housing_hrms_applicant_login_log','hlog')->fields('hlog',array('json_decrypted_data'))->condition('hrms_id',$user->name)->execute();
-    $result = $query->fetchObject(); 
-    $data = json_decode($result->json_decrypted_data); 
+    $rhe_name =  isset($form_state['values']['rhe_name']) && !empty($form_state['values']['rhe_name']) ? $form_state['values']['rhe_name'] : 0;
+    $flat_type =  isset($form_state['values']['flat_type']) && !empty($form_state['values']['flat_type']) ? $form_state['values']['flat_type'] : 0;
+    $block_name =  isset($form_state['values']['block_name']) && !empty($form_state['values']['block_name']) ? $form_state['values']['block_name'] : 0;
+    $flat_id =  isset($form_state['values']['flat_no']) && !empty($form_state['values']['flat_no']) ? $form_state['values']['flat_no'] : 0;
     
-    if(!empty($data)){
-        $name = $data->name;
-        $mobile = $data->mobile;
-    }else{
-        $name = '';
-        $mobile = '';
-    }
-
-    $form['personal_info'] = array(
+    $form['list_info'] = array(
         '#prefix' => '<div class="row">',
-        '#suffix' => '</div>',
+        '#suffix' => '</div>'
     );
-						
-    $form['personal_info']['applicant_name'] = array(
-        '#title' => t('Applicant\'s Name'),
-        '#type' => 'textfield',
-        '#prefix' => '<div class="col-md-6"><div class="form-floating">',
-        '#suffix' => '</div></div>',
-        '#default_value' => $name,
-        '#attributes' => array('oninput'=>"this.value=this.value.toUpperCase()", 'class'=>array('form-control')),
-        '#required' => TRUE,
-    );
-
-    $form['personal_info']['mobile_no'] = array(
-        '#title' => t('Mobile no'),
-        '#type' => 'textfield',
-        '#maxlength' => 10,
-        '#required' => TRUE,
-        '#default_value' => $mobile,
-        '#prefix' => '<div class="col-md-6"><div class="form-floating">',
-        '#suffix' => '</div></div>',
-        '#element_validate' => array('element_validate_mobile'),
-        '#attributes' => array('id' => 'mobile_no', 'class'=>array('form-control')),
-    );
-
-    $form['personal_info']['email'] = array(
-        '#title' => t('Email ID'),
-        '#type' => 'textfield',
-        '#prefix' => '<div class="col-md-4"><div class="form-floating">',
-        '#suffix' => '</div></div>',
-        '#element_validate' => array('element_validate_email'),
-        '#attributes' => array('oninput'=>"this.value=this.value.toLowerCase()", 'class'=>array('form-control')),
-        '#default_value' => '',
-    );
-
-    $form['personal_info']['identification_no'] = array(
-        '#title' => t('Any Identification No. (HRMS/Aadhaar/PAN)'),
-        '#type' => 'textfield',
-        '#attributes' => array('oninput'=>"this.value=this.value.toUpperCase()",'class'=>array('form-control')),
-        '#prefix' => '<div class="col-md-4"><div class="form-floating">',
-        '#suffix' => '</div></div>',
-        '#required' => TRUE,
-    );
-
-    $form['personal_info']['dob'] = array(
-		'#title' => t('Date of Birth'),
-		'#type' => 'textfield',
-		'#attributes' => array('id' => 'edit-date-of-birth', 'class'=>array('form-control')),
-		'#required' => TRUE,
-		'#prefix' => '<div class="col-md-4"><div class="form-floating">',
-		'#suffix' => '</div></div>',
-		'#element_validate' => array('element_validate_date', 'element_validate_dob_before_license_issue')
-	);
-
-    $form['personal_info']['license_no'] = array(
-        '#title' => t('Licence No.'),
-        '#type' => 'textfield',
-        '#attributes' => array('oninput'=>"this.value=this.value.toUpperCase()",'class'=>array('form-control')),
-        '#prefix' => '<div class="col-md-4"><div class="form-floating">',
-        '#suffix' => '</div></div>',
-        '#required' => TRUE,
-    );
-
-    $form['personal_info']['license_issue_date'] = array(
-		'#title' => t('License Issue Date'),
-		'#type' => 'textfield',
-		'#attributes' => array('id' => 'edit-issue-date', 'class'=>array('form-control')),
-		'#required' => TRUE,
-		'#prefix' => '<div class="col-md-4"><div class="form-floating">',
-		'#suffix' => '</div></div>',
-		'#element_validate' => array('element_validate_date')
-	);
-
-    $form['personal_info']['license_expiry_date'] = array(
-		'#title' => t('License Expiry Date'),
-		'#type' => 'textfield',
-		'#attributes' => array('id' => 'edit-expiry-date', 'class'=>array('form-control')),
-		'#prefix' => '<div class="col-md-4"><div class="form-floating">',
-		'#suffix' => '</div></div>',
-		'#element_validate' => array('element_validate_date', 'element_validate_expiry_date')
-	);
-
-    $form['flat_info'] = array(
-        '#prefix' => '<div class="row">',
-        '#suffix' => '</div>',
-    );
-
-    $form['flat_info']['updated_rhe_name'] = array(
+    
+    $form['list_info']['rhe_name'] = array(
         '#title' => t('Name of the RHE'),
         '#type' => 'select',
         '#options' => rhe_list_fetch(),
-        '#attributes' => array('class' => array('form-select')),
-        '#required' => TRUE,
-        '#prefix' => '<div class="col-md-4"><div class="form-floating">',
+        '#prefix' => '<div class="row"><div class="col-md-4"><div class="form-floating">',
         '#suffix' => '</div></div>',
+        '#attributes' => array('class'=>array('form-select')),
         '#ajax' => array(
             'event' => 'change',
-            'callback' => '_reload_rhewise_flat_info_callback',
+            'callback' => '_reload_rhewise_list_view',
             'method' => 'replace',
         ),
-    );
 
-    $rhe_name =  isset($form_state['values']['updated_rhe_name']) && !empty($form_state['values']['updated_rhe_name']) ? $form_state['values']['updated_rhe_name'] : 0;
-     
-    $form['flat_info']['updated_flat_type'] = array(
-        '#prefix' => '<div class="col-md-4" id="flat_type_replace_updated">',
-        '#suffix' => '</div>',
     );
-
-    $form['flat_info']['updated_block_name'] = array(
-        '#prefix' => '<div class="col-md-6" id="block_name_replace_updated"><div class="form-floating">',
-        '#suffix' => '</div></div>',
+    
+    $form['list_info']['flat_type'] = array(
+        '#prefix' => '<div class="three" id="flat_type_replace">',
+        '#suffix' => '</div>'
     );
-
+        
     if($rhe_name != 0) {
-        $form['flat_info']['updated_flat_type'] = array(
+        $form['list_info']['flat_type'] = array(
             '#title' => t('Flat Type'),
             '#type' => 'select',
             '#options' => flat_type_under_rhe($rhe_name),
-            '#required' => TRUE,
-            '#prefix' => '<div class="col-md-4" id="flat_type_replace_updated"><div class="form-floating">',
-            '#suffix' => '</div></div>',
-            '#attributes' => array('class'	=> array('form-select')), 
+            '#prefix' => '<div class="col-md-4" id="flat_type_replace"><div class="form-floating">',
+            '#suffix' => '</div></div></div>',
+            '#attributes' => array('class'=>array('form-select')),
             '#ajax' => array(
                 'event' => 'change',
-                'callback' => '_reload_rhewise_flat_info_callback',
+                'callback' => '_reload_rhewise_list_view',
                 'method' => 'replace',
             ),
         );
     }
-    
-    $flat_type =  isset($form_state['values']['updated_flat_type']) &&!empty($form_state['values']['updated_flat_type']) ? $form_state['values']['updated_flat_type'] : 0;
-     
+
+    $form['list_info']['block_name'] = array(
+        '#prefix' => '<div class="three" id="block_name_replace">',
+        '#suffix' => '</div>'
+    );
+        
     if($rhe_name != 0 && $flat_type != 0) {
-        $form['flat_info']['updated_block_name'] = array(
+        $form['list_info']['block_name'] = array(
             '#title' => t('Name of the Block'),
             '#type' => 'select',
             '#options' => block_name_under_rhe($rhe_name, $flat_type),
-            '#required' => TRUE,
-            '#prefix' => '<div class="col-md-4" id="block_name_replace_updated"><div class="form-floating">',
+            '#prefix' => '<div class="col-md-4" id="block_name_replace"><div class="form-floating">',
             '#suffix' => '</div></div>',
-            '#attributes' => array('class'	=> array('form-select')), 
+            '#attributes' => array('class'=>array('form-select')),
             '#ajax' => array(
                 'event' => 'change',
-                'callback' => '_reload_rhewise_flat_info_callback',
+                'callback' => '_reload_rhewise_list_view',
                 'method' => 'replace',
             ),
         );
     }
 
-    $block_name =  isset($form_state['values']['updated_block_name']) && !empty($form_state['values']['updated_block_name']) ? $form_state['values']['updated_block_name'] : 0;
+    $form['list_info']['flat_no'] = array(
+			'#prefix' => '<div class="three" id="flat_no_replace">',
+			'#suffix' => '</div>',
+		);
+			
+		if($rhe_name != 0 && $flat_type != 0 && $block_name != 0) {
+			$form['list_info']['flat_no'] = array(
+				'#title' => t('Flat No.'),
+				'#type' => 'select',
+				'#options' => flatno_under_rhe_updated($rhe_name, $flat_type, $block_name),
+				'#required' => TRUE,
+				//'#weight' => -10,
+				'#prefix' => '<div class="col-md-4" id="flat_no_replace"><div class="form-floating">',
+				'#suffix' => '</div>',
+				//'#attributes' => array('class' => array('dropdown3')),
+				'#attributes' => array('class'=>array('form-select')),
+				'#ajax' => array(
+					'event' => 'change',
+					'callback' => '_reload_rhewise_list_view',
+					'method' => 'replace',
+				),
+			);
+		}
 
-    $form['flat_info']['updated_floor_no'] = array(
-        '#prefix' => '<div class="col-md-4" id="floor_no_replace_updated"><div class="form-floating">',
-        '#suffix' => '</div></div>',
+    $form['fetch_list'] = array(
+        '#prefix' => '<div class="col-md-12" id="flat_list_replace">',
+        '#suffix' => '</div>'
     );
-
-    if($rhe_name != 0 && $flat_type != 0 && $block_name != 0) {
-       $form['flat_info']['updated_floor_no'] = array(
-            '#title' => t('Floor No.'),
-            '#type' => 'select',
-            '#options' => fetch_floor_no($rhe_name, $flat_type, $block_name),
-            '#required' => TRUE,
-            '#prefix' => '<div class="col-md-4" id="floor_no_replace_updated"><div class="form-floating">',
-            '#suffix' => '</div></div>',
-            '#attributes' => array('class'	=> array('form-select')), 
-            '#ajax' => array(
-                'event' => 'change',
-                'callback' => '_reload_rhewise_flat_info_callback',
-                'method' => 'replace',
-            ),
-        ); 
-    }
-
-    $floor_no =  isset($form_state['values']['updated_floor_no']) && !empty($form_state['values']['updated_floor_no']) ? $form_state['values']['updated_floor_no'] : 0;
     
-    $form['flat_info']['updated_flat_no'] = array(
-        '#prefix' => '<div class="col-md-4" id="flat_no_replace_updated"><div class="form-floating">',
-        '#suffix' => '</div></div>',
-    );
-
-    if($rhe_name != 0 && $flat_type != 0 && $block_name != 0 && $floor_no != 0) {
-       $form['flat_info']['updated_flat_no'] = array(
-            '#title' => t('Flat No.'),
-            '#type' => 'select',
-            '#options' => fetch_flat_no($rhe_name, $flat_type, $block_name, $floor_no),
-            '#required' => TRUE,
-            '#prefix' => '<div class="col-md-4" id="flat_no_replace_updated"><div class="form-floating">',
-            '#suffix' => '</div></div>',
-            '#attributes' => array('class'	=> array('form-select')),
-            '#ajax' => array(
-                'event' => 'change',
-                'callback' => '_reload_rhewise_flat_info_callback',
-                'method' => 'replace',
-            ),
-        ); 
+    if($rhe_name != 0 && $flat_type != 0 && $block_name != 0 && $flat_id != 0) {
+        $form['fetch_list'] = array(
+            '#type' => 'markup',
+            '#markup' => view_legacy_applicant_details($rhe_name, $flat_type, $block_name, $flat_id),
+            '#weight' => 50,
+            '#prefix' => '<div class="col-md-12" id="flat_list_replace">',
+            '#suffix' => '</div>'
+        );
     }
-     
-    $form['submit_row'] = array(
-        '#prefix' => '<div class="row"><div class="col-md-12 text-center">',
-        '#suffix' => '</div></div>',
-    );
 
-    $form['submit_row']['submit'] = array(
-        '#type' => 'submit',
-        '#value' => t('Submit'),
-        '#attributes' => array('class' => array('btn bg-primary btn-sm px-5 rounded-pill text-white fw-bolder')),
-        '#submit' => array('user_tagging_submit')
-    );
-
-    $form['submit_row']['exit_btn'] = array(
-        '#type' => 'markup',
-        '#markup' => l('Exit', 'user/logout', array('html'=>true, 'attributes'=>array('class'=>array('btn bg-info btn-sm px-5 rounded-pill text-white fw-bolder'))))
-    );
     return $form;
+
 }
 
-function user_tagging_submit($form, &$form_state) {
-    global $user;
-    $form_data = array();
-
-    $form_data['applicant_name'] = trim($form_state['values']['applicant_name']);
-    $form_data['mobile_no'] = trim($form_state['values']['mobile_no']);
-    $form_data['email'] = trim($form_state['values']['email']);
-    $form_data['identification_no'] = trim($form_state['values']['identification_no']);
-    //$form_data['dob'] = date('Y-m-d',strtotime($form_state['values']['dob']));  turned off by dg04-08-2025
-    $form_data['license_no'] = trim($form_state['values']['license_no']);
-    $form_data['license_issue_date'] = date('Y-m-d',strtotime($form_state['values']['license_issue_date']));
-    $form_data['license_expiry_date'] = ($form_state['values']['license_expiry_date']!='') ? date('Y-m-d',strtotime($form_state['values']['license_expiry_date'])) : $form_state['values']['license_issue_date'];
-    $form_data['flat_id'] = trim($form_state['values']['updated_flat_no']);
-    $form_data['created_date'] = date('Y-m-d H:i:s');
-    $form_data['status'] = '1';
-    $form_data['flag'] = 'new';  // New or Tagged
-    $form_data['hrms_id'] = $user->name;
-    $form_data['uid'] = $user->uid;
-
-    // echo '<pre>'; print_r($form_data);die;
-    
-    $chk_duplicate_data = db_select('housing_user_tagging', 'hut')
-        ->fields('hut',array('flat_id'))
-        ->condition('flat_id', $form_data['flat_id'])
-        ->execute()
-        ->fetchObject();
-    
-    if ($chk_duplicate_data) {
-        drupal_set_message('This flat is already tagged. Duplicate entries are not allowed.','error');
-    }else{
-        db_insert('housing_user_tagging')
-        ->fields($form_data)
-        ->execute();
-        drupal_set_message(t('Your data has been submitted for departmental approval. Please wait until the approval process is complete.'));
-    }
-}
-
-function _reload_rhewise_flat_info_callback($form, &$form_state) {
+function _reload_rhewise_list_view($form, &$form_state) {
     $commands = array();
     
-    $commands[] = ajax_command_replace("#flat_type_replace_updated", drupal_render($form['flat_info']['updated_flat_type']));
-    $commands[] = ajax_command_replace("#block_name_replace_updated", drupal_render($form['flat_info']['updated_block_name']));
-    $commands[] = ajax_command_replace("#floor_no_replace_updated", drupal_render($form['flat_info']['updated_floor_no']));
-    $commands[] = ajax_command_replace("#flat_no_replace_updated", drupal_render($form['flat_info']['updated_flat_no']));
+    $commands[] = ajax_command_replace("#flat_type_replace", drupal_render($form['list_info']['flat_type']));
+    $commands[] = ajax_command_replace("#block_name_replace", drupal_render($form['list_info']['block_name']));
+    $commands[] = ajax_command_replace("#flat_no_replace", drupal_render($form['list_info']['flat_no']));
+    $commands[] = ajax_command_replace("#flat_list_replace", drupal_render($form['fetch_list']));
 
     return array('#type' => 'ajax', '#commands' => $commands);
 }
 
-/*Fetch Flat List*/
-function rhe_list_fetch() {
-    $rhe_options = array(''=>'- Select -');
-    $query = db_select('housing_estate', 'he')->fields('he');
-    $query->orderBy('estate_name','ASC');
-    $result = $query->execute();
-    foreach($result as $val) {
-        $str = $val->estate_name;
-        if($val->estate_address != null){
-            $str = $str.' | '.$val->estate_address;
+function view_legacy_applicant_details($rhe_name = 0, $flat_type = 0, $block_name = 0, $flat_id = 0)
+{
+     global $base_root, $base_path,$user,$user_role;
+		$output = '';
+        // echo "<pre>";print_r($flat_id);die;
+       
+        $query_dtls = db_select('users_details', 'ud'); 
+        $query_dtls->fields('ud');
+        $query_dtls->condition('uid',$user->uid,'=');
+        $rsult = $query_dtls->execute();
+        $data_fetch = $rsult->fetchObject();
+       
+
+        if($data_fetch->division_id != '' && $data_fetch->subdiv_id != '') { 
+            if($data_fetch->subdiv_id != 0) {
+                // echo "ppp";die;
+                $query = db_select('housing_applicant', 'ha');
+                $query->innerJoin('housing_applicant_official_detail', 'haod', 'ha.housing_applicant_id = haod.housing_applicant_id'); 
+                $query->innerJoin('housing_online_application', 'hoa', 'hoa.applicant_official_detail_id = haod.applicant_official_detail_id');
+                $query->innerJoin('housing_flat_occupant', 'hfo', 'hfo.online_application_id = hoa.online_application_id');
+                $query->innerJoin('housing_flat', 'hf', 'hf.flat_id = hfo.flat_id');
+                $query->innerJoin('housing_estate', 'he', 'he.estate_id = hf.estate_id');
+                $query->innerJoin('housing_block', 'hb', 'hb.block_id = hf.block_id'); 
+                $query->innerJoin('housing_flat_type', 'hft', 'hft.flat_type_id = hf.flat_type_id');
+                $query->innerJoin('users', 'u', 'u.uid = haod.uid');
+
+                $query->condition('hoa.status', 'existing_occupant', '=');
+                // $query->condition('haod.is_active', 1, '=');
+
+
+                $query->addField('hoa', 'online_application_id'); 
+                $query->addField('ha', 'applicant_name');
+                $query->addField('he', 'estate_name');
+                $query->addField('hft', 'flat_type');
+                $query->addField('haod', 'hrms_id');
+                $query->addField('u', 'status');
+                $query->addField('haod', 'uid');
+                $query->addField('hf', 'flat_id');
+                $query->addField('hb', 'block_name');
+                $query->addField('hf', 'flat_no');
+
+                $db_and = db_and();														
+                $db_and->condition('he.division_id', $data_fetch->division_id, '=');	
+                $db_and->condition('he.subdiv_id', $data_fetch->subdiv_id, '=');		
+                $query->condition($db_and);												
+
+                if($rhe_name != 0 && $flat_type != 0 && $block_name != 0 && $flat_id != 0){
+                    $db_and = db_and();
+                    $db_and->condition('hf.estate_id', $rhe_name, '=');
+                    $db_and->condition('hf.flat_type_id', $flat_type, '=');
+                    $db_and->condition('hf.block_id', $block_name, '=');
+                    $db_and->condition('hf.flat_id', $flat_id, '=');
+                    $query->condition($db_and);
+                }
+
+                $result =$query->execute();
+                $data = $result->fetchObject();
+                // echo $query;die;
+                // echo "<pre>";print_r($data);
+
+                if (empty($data)) {
+                    // echo "kjh";die;
+                    $query1 = db_select('housing_existing_occupant_draft', 'head'); 
+                    $query1->innerJoin('housing_flat', 'hf', 'hf.flat_id = head.flat_id');
+                    $query1->innerJoin('housing_estate', 'he', 'he.estate_id = hf.estate_id');
+                    $query1->innerJoin('housing_block', 'hb', 'hb.block_id = hf.block_id'); 
+                    $query1->innerJoin('housing_flat_type', 'hft', 'hft.flat_type_id = hf.flat_type_id');
+
+                    $query1->addField('head', 'applicant_name');
+                    $query1->addField('head', 'housing_existing_occupant_draft_id');
+                    $query1->addField('he', 'estate_name');
+                    $query1->addField('hft', 'flat_type');
+                    $query1->addField('hf', 'flat_id');
+                    $query1->addField('hb', 'block_name');
+                    $query1->addField('hf', 'flat_no');
+
+                    $db_and = db_and();														
+                    $db_and->condition('he.division_id', $data_fetch->division_id, '=');	
+                    $db_and->condition('he.subdiv_id', $data_fetch->subdiv_id, '=');		
+                    $query1->condition($db_and);												
+
+                    if($rhe_name != 0 && $flat_type != 0 && $block_name != 0 && $flat_id != 0){
+                        $db_and = db_and();
+                        $db_and->condition('hf.estate_id', $rhe_name, '=');
+                        $db_and->condition('hf.flat_type_id', $flat_type, '=');
+                        $db_and->condition('hf.block_id', $block_name, '=');
+                        $db_and->condition('hf.flat_id', $flat_id, '=');
+                        $query1->condition($db_and);
+                    }
+
+                    $result1 =$query1->execute();
+                    $data = $result1->fetchObject();
+                //    echo "<pre>";print_r($data);die;
+                }
+                
+            } 
+        }else{																		
+                $query = db_select('housing_applicant', 'ha');
+                $query->innerJoin('housing_applicant_official_detail', 'haod', 'ha.housing_applicant_id = haod.housing_applicant_id');
+                $query->innerJoin('housing_online_application', 'hoa', 'hoa.applicant_official_detail_id = haod.applicant_official_detail_id');
+                $query->innerJoin('housing_flat_occupant', 'hfo', 'hfo.online_application_id = hoa.online_application_id');
+                $query->innerJoin('housing_flat', 'hf', 'hf.flat_id = hfo.flat_id');
+                $query->innerJoin('housing_estate', 'he', 'he.estate_id = hf.estate_id');
+                $query->innerJoin('housing_block', 'hb', 'hb.block_id = hf.block_id');
+                $query->innerJoin('housing_flat_type', 'hft', 'hft.flat_type_id = hf.flat_type_id');
+                $query->innerJoin('users', 'u', 'u.uid = haod.uid');
+                
+                $query->condition('hoa.status', 'existing_occupant', '=');
+                // $query->condition('haod.is_active', 1, '=');
+
+                $query->addField('hoa', 'online_application_id');
+
+                $query->addField('ha', 'applicant_name');
+                $query->addField('he', 'estate_name');
+                $query->addField('hft', 'flat_type');
+                $query->addField('haod', 'hrms_id');
+                $query->addField('u', 'status');
+                $query->addField('haod', 'uid');
+                $query->addField('hf', 'flat_id');
+                $query->addField('hb', 'block_name');
+                $query->addField('hf', 'flat_no');
+
+                $query->condition('he.division_id', $data_fetch->division_id, '=');		
+
+                if($rhe_name != 0 && $flat_type != 0 && $block_name != 0 && $flat_id != 0){
+                    $db_and = db_and();
+                    $db_and->condition('hf.estate_id', $rhe_name, '=');
+                    $db_and->condition('hf.flat_type_id', $flat_type, '=');
+                    $db_and->condition('hf.block_id', $block_name, '=');
+                    $db_and->condition('hf.flat_id', $flat_id, '=');
+                    $query->condition($db_and);
+                }
+
+                $result =$query->execute();
+                $data = $result->fetchObject();
+                // echo "<pre>";print_r($data);die;
+
+                if (empty($data)) {
+                    
+                    $query1 = db_select('housing_existing_occupant_draft', 'head'); 
+                    $query1->innerJoin('housing_flat', 'hf', 'hf.flat_id = head.flat_id');
+                    $query1->innerJoin('housing_estate', 'he', 'he.estate_id = hf.estate_id');
+                    $query1->innerJoin('housing_block', 'hb', 'hb.block_id = hf.block_id'); 
+                    $query1->innerJoin('housing_flat_type', 'hft', 'hft.flat_type_id = hf.flat_type_id');
+
+                    $query1->addField('head', 'applicant_name');
+                    $query1->addField('head', 'housing_existing_occupant_draft_id');
+                    $query1->addField('he', 'estate_name');
+                    $query1->addField('hft', 'flat_type');
+                    $query1->addField('hf', 'flat_id');
+                    $query1->addField('hb', 'block_name');
+                    $query1->addField('hf', 'flat_no');
+
+                    // $db_and = db_and();														
+                    $db_and->condition('he.division_id', $data_fetch->division_id, '=');	
+                    // $db_and->condition('he.subdiv_id', $data_fetch->subdiv_id, '=');		
+                    // $query1->condition($db_and);												
+
+                    if($rhe_name != 0 && $flat_type != 0 && $block_name != 0 && $flat_id != 0){
+                        $db_and = db_and();
+                        $db_and->condition('hf.estate_id', $rhe_name, '=');
+                        $db_and->condition('hf.flat_type_id', $flat_type, '=');
+                        $db_and->condition('hf.block_id', $block_name, '=');
+                        $db_and->condition('hf.flat_id', $flat_id, '=');
+                        $query1->condition($db_and);
+                    }
+
+                    $result1 =$query1->execute();
+                    $data = $result1->fetchObject();
+                }
         }
-        $rhe_options[$val->estate_id] = $str;
-    }
-    
-    return $rhe_options;
-}
+// echo "<pre>";print_r($data);die;
+       $display_output1 = '
+		    <div class="table-bottom">
+		        <table class="table table-list">
+		          <tr>
+		            <th colspan="2" style="background: none repeat scroll 0 0 #0a8bd6dc;color:white;text-align: center;font-size: 18px;line-height: 24px; font-weight: normal;font-family: "Dosis",Arial,Verdana,serif;" class="first">Application Information</th>
+		          </tr>
+		           
+		          <tr>
+		            <th style="background-color:#00000000" width="50%">Applicant Name:</th>
+		            <td width="50%">'.(isset($data->applicant_name) ? $data->applicant_name : 'Not Avalaible').'</td>
+		          </tr>
+                  <tr>
+		            <th style="background-color:#00000000" width="50%">Estate Name:</th>
+		            <td width="50%">'.(isset($data->estate_name) ? $data->estate_name : 'Not Avalaible').'</td>
+		          </tr>
+                  <tr>
+		            <th style="background-color:#00000000" width="50%">Flat Type:</th>
+		            <td width="50%">'.(isset($data->flat_type) ? $data->flat_type : 'Not Avalaible').'</td>
+		          </tr>
+                  <tr>
+		            <th style="background-color:#00000000" width="50%">Block Name:</th>
+		            <td width="50%">'.(isset($data->block_name) ? $data->block_name : 'Not Avalaible').'</td>
+		          </tr>
+                  <tr>
+		            <th style="background-color:#00000000" width="50%">Flat Number:</th>
+		            <td width="50%">'.(isset($data->flat_no) ? $data->flat_no : 'Not Avalaible').'</td>
+		          </tr>
+		         
+		          
+		        </table>
+		    </div>';
+            if (!empty($data)) {
+                $id = isset($data->uid) ? encrypt_url($data->uid) : encrypt_url($data->housing_existing_occupant_draft_id);
+                
+                $query = db_select('housing_online_application', 'hoa')->fields('hoa', ['application_no']);
+                $query->innerJoin('housing_applicant_official_detail', 'haod', 'haod.applicant_official_detail_id = hoa.applicant_official_detail_id');
+                $query->leftJoin('housing_vs_application', 'hva', 'hva.online_application_id = hoa.online_application_id');
+                $query->leftJoin('housing_cs_application', 'hca', 'hca.online_application_id = hoa.online_application_id');
 
-/*Fetch Floor Number*/
-function fetch_floor_no($rhe_name = '', $flat_type = '', $block_name = '') {
-    $floor_no_options = array('' => '- Select -');
-    if($rhe_name !== '' && $flat_type !== '' && $block_name !== ''  && is_numeric($rhe_name) && is_numeric($flat_type) && is_numeric($block_name)) {
-        $query = db_select('housing_flat', 'hf');
-        $query->fields('hf', array('flat_id', 'estate_id', 'flat_type_id', 'block_id','floor'));
-        $query->condition('hf.estate_id', $rhe_name, '=');
-        $query->condition('hf.flat_type_id', $flat_type, '=');
-        $query->condition('hf.block_id', $block_name, '=');
+                $query->condition(db_or()
+                        ->condition('hva.occupation_flat', $data->flat_id)
+                        ->condition('hca.occupation_flat', $data->flat_id)
+                );
+                $query->condition('hoa.status','housingapprover_approved_1', '=');
+                $query->fields('haod',array('uid','hrms_id','applicant_official_detail_id'));
+                $result = $query->execute()->fetchObject();
+                if(empty($result)){
+                    $next_link = l('Next', 'legay-vs-or-cs-form/' . $id, ['attributes' => ['class' => ['btn', 'btn-primary']]]);
 
-        $query->orderBy('flat_id', 'ASC');
-        $result = $query->execute();
-        
-        if($result->rowCount() > 0) {
-            foreach($result as $val) {
-                $floor_no_options[$val->floor] = $val->floor;
-            }
-            return $floor_no_options;
-        } else {
-            $floor_no_options[''] = 'No Data Found';
-            return $floor_no_options;		
+                    $display_output1 .= '
+                    <div class="text-right" style="margin-top: 15px;">' . $next_link . '</div>';
+                }else{
+                    $message = '<span style="color:red;">This Existing Applicant already applied for Vertical Shifting or Category Shifting</span>';
+                     $display_output1 .= '
+                    <div class="text-right" style="margin-top: 15px;">' . $message . '</div>';
+                }
+                
         }
-    }
+    return $display_output1;
 }
 
-/*Fetch Flat Number*/
-function fetch_flat_no($rhe_name = '', $flat_type = '', $block_name = '', $floor_no = '') {
-    $flat_no_options = array('' => '- Select -');
-    if($rhe_name !== '' && $flat_type !== '' && $block_name !== '' && $floor_no !== '' && is_numeric($rhe_name) && is_numeric($flat_type) && is_numeric($block_name)) {
-        $query = db_select('housing_flat', 'hf');
-        $query->fields('hf', array('flat_id', 'estate_id', 'flat_type_id', 'block_id','floor','flat_no'));
-        $query->condition('hf.estate_id', $rhe_name, '=');
-        $query->condition('hf.flat_type_id', $flat_type, '=');
-        $query->condition('hf.block_id', $block_name, '=');
-        $query->condition('hf.floor', $floor_no, '=');
-    
-        $query->orderBy('flat_id', 'ASC');
-        $result = $query->execute();
-        
-        if($result->rowCount() > 0) {
-            foreach($result as $val) {
-                $flat_no_options[$val->flat_id] = $val->flat_no;
-            }
-            return $flat_no_options;
-        } else {
-            $flat_no_options[''] = 'No Data Found';
-            return $flat_no_options;		
-        }
-    }
-}
-
-/*License Expiry date validation (Expiry Date Should not more than 3 yrs from the date of license issue date)*/
-function element_validate_expiry_date($element, &$form_state) {
-  if (!empty($form_state['values']['license_issue_date']) && !empty($form_state['values']['license_expiry_date'])) {
-    $issue = trim($form_state['values']['license_issue_date']);
-    $expiry = trim($form_state['values']['license_expiry_date']);
-
-    $issue_date = DateTime::createFromFormat('d/m/Y', $issue);
-    $expiry_date = DateTime::createFromFormat('d/m/Y', $expiry);
-
-    $interval = $issue_date->diff($expiry_date);
-
-    if ($interval->y > 3 || ($interval->y == 3 && ($interval->m > 0 || $interval->d > 0))) {
-      form_set_error('license_expiry_date', t('The license expiry date cannot be more than 3 years after the issue date.'));
-    }
-  }
-}
-
-/*DOB Validation {(DOB should before license expiry date)}*/
-function element_validate_dob_before_license_issue($element, &$form_state) {
-  if (!empty($form_state['values']['dob']) && !empty($form_state['values']['license_issue_date'])) {
-    $dob = trim($form_state['values']['dob']);
-    $license_issue = trim($form_state['values']['license_issue_date']);
-
-    $dob_date = DateTime::createFromFormat('d/m/Y', $dob);
-    $issue_date = DateTime::createFromFormat('d/m/Y', $license_issue);
-
-    if ($dob_date && $issue_date) {
-      if ($dob_date > $issue_date) {
-        form_set_error('dob', t('Date of Birth cannot be after License Issue Date.'));
-      }
-    }
-    else {
-      form_set_error('dob', t('Please enter valid dates in dd/mm/yyyy format.'));
-    }
-  }
-}

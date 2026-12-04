@@ -34,7 +34,7 @@ function employeeSubmit(){
             'cs' => $checksum, // Send IV so the recipient can decrypt
         );
 
-        $payloadJson = json_encode($payload);   print($payloadJson); die;
+        $payloadJson = json_encode($payload);  // print($payloadJson); die;
         
         $curl = curl_init();
 
@@ -81,7 +81,7 @@ function employeeSubmit(){
         curl_close($curl);
         //echo $response;
         //dd();
-        echo $header['redirect_url'];die;
+       // echo $header['redirect_url'];die;
         if (isset($header['redirect_url']) && $header['redirect_url']) {
             //return redirect($header['redirect_url']);
              header("Location: " . $header['redirect_url']);

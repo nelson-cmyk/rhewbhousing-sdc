@@ -11,12 +11,16 @@ if($isVal){
   $application_data = $application_arr[1];
   $common_data = $output[1];
   $applicant_data = $output[3];
+  $supporting_document = $output[10];
   
-  //  echo "<pre>";print_r($applicant_data);exit;
+  //  echo "<pre>";print_r($output);exit;
 
   //debolina start
   $preference_data=$output[5];
-  $status_description=$output[4]->status_description;   //by dg 2025
+  $status_description=$output[4]->applicant_show_status;   //by dg 26-02-2026
+  $status_short_code = $output[4]->short_code;  //by dg 28-08-2025
+  $fetched_existing_occupant_data = $output[6];  //by dg 28-08-2025
+   // echo "<pre>";print_r($output);die;
   //debolina end
 ?>
 <div class="table-bottom row">
@@ -30,6 +34,24 @@ if($isVal){
 
 ?>
 </div>
+<?php
+
+//start added by dg 07-12-2025 //
+ $result = db_query("SELECT status_id FROM {housing_allotment_status_master} WHERE short_code = :short_code", [':short_code' => $common_data->status,]);
+
+ $status_id = $result->fetchField();
+ $application_no_prifix = substr($common_data->application_no, 0, 2);
+ // echo $status_id;die;
+ // end and in below last allotment_category and status_id and vs cs checking also added//
+
+if ($supporting_document != ''  && $application_data->allotment_category != 'General' && $status_id <= 8 && !in_array($application_no_prifix, array('VS', 'CS'))
+) {
+?>
+<div class = "col-md-4"><?= l(' Download Supporting Document',$supporting_document,array('html'=>TRUE,'attributes' => array('target' => '_blank','class' => 'btn bg-primary px-6 rounded-pill text-white fw-bolder mb-2 fa fa-download','role'=>'button'))) ?></div>
+<?php
+}
+?>
+
 <div class = "col-md-2" >
    <?php
   if($common_data->status == 'license_generate' || $common_data->status == 'flat_possession_taken'){ //add flat_possession_taken by dg 22-07-2025
@@ -52,7 +74,11 @@ if($isVal){
   </tr>
     <tr>
       <th style="background-color:#00000000" width="50%">Application Type</th>
+      <?php if((trim($entityType) == '' || trim($entityType) != '') && isset($status_short_code) && $status_short_code == 'existing_occupant'){?>
+      <td width="50%"><?php echo 'Application for Existing Occupant';?></td>
+      <?php }else{ ?>
       <td width="50%"><?php echo 'Application for '.$entityType;?></td>
+     <?php  } ?>
     </tr>
     <tr>
       <th style="background-color:#00000000" width="50%">Application No.</th>
@@ -87,7 +113,7 @@ if($isVal){
    $l = 0;
    //echo "<pre>";print_r($application_data);exit;
   // print_r($fields);
-    if(count($expressions) != 0){
+    if(isset($expressions) && count($expressions) != 0){
     foreach($expressions as $entityAlias => $columnHeadFieldSet ){
       foreach($columnHeadFieldSet as $columnHead => $expression){
         $headArr[$l] = $columnHead;
@@ -95,7 +121,7 @@ if($isVal){
         $valArr[$l] = $application_data;
         $l++;
      }}} 
-      if(count($fields) != 0){
+      if(isset($fields) &&count($fields) != 0){
     foreach($fields as $entityAlias => $columnHeadFieldSet ){
       foreach($columnHeadFieldSet as $columnHead => $field){
 
@@ -105,15 +131,23 @@ if($isVal){
         $l++;
    }}} 
    $l = 0;
-  // echo "<pre>";print_r($field);die;
+  // echo "<pre>";print_r($entityType);die;
   if(trim($entityType) == 'New Allotment') {
-    $heading = 'Information for Allotment';
+
+    if(isset($status_short_code) &&  $status_short_code == 'existing_occupant' ){
+      $heading = 'Possession Details';
+    }else{
+      $heading = 'Information for Allotment';
+    }
+    
   }
   else if(trim($entityType) == 'Vertical Shifting' || trim($entityType) == 'Category Shifting') { 
     $heading = 'Possession Details';
   }
   else if(trim($entityType) == 'New Licence' || trim($entityType) == 'VS Licence' || trim($entityType) == 'CS Licence' || trim($entityType) == 'Renew Licence') {
     $heading = 'Allotment Details'; 
+  }else if(trim($entityType) == '' && isset($status_short_code) && $status_short_code == 'existing_occupant'){
+    $heading = 'Possession Details';
   }
     
 ?>
@@ -200,7 +234,7 @@ if($isVal){
     </tr>
     <tr>
       <th style="background-color:#00000000">Designation</th>
-      <td ><?php echo $common_data->applicant_designation;?></td>
+      <td ><?php echo !empty($common_data->hrms_id) ? $common_data->hrms_id : 'N/A'; ?></td>
     </tr>
     <tr>
       <th style="background-color:#00000000">Office Headquarter</th>
@@ -208,7 +242,7 @@ if($isVal){
     </tr>
     <tr>
       <th style="background-color:#00000000">Place of Posting</th>
-      <td><?php echo $common_data->applicant_posting_place;?></td>
+      <td><?php echo !empty($common_data->applicant_posting_place) ? $common_data->applicant_posting_place : 'N/A'; ?></td>
     </tr>
     <tr>
       <th style="background-color:#00000000">Pay Band</th>
@@ -223,7 +257,7 @@ if($isVal){
               //$str = $common_data->payband.' (Rs '.$common_data->scale_from.'/- to Rs '.$common_data->scale_to.'/-)';
               $str = $common_data->flat_type.' (Rs '.$common_data->scale_from.'/- to Rs '.$common_data->scale_to.'/-)';
             }?>
-      <td><?php echo $str;?></td>
+      <td><?php echo !empty($str) ? $str : 'N/A';?></td>
     </tr>
     <!-- <tr>
       <th style="background-color:#00000000">Pay in Pay Band</th>
@@ -235,7 +269,7 @@ if($isVal){
     </tr> -->
     <tr>
       <th style="background-color:#00000000">Basic Pay</th>
-      <td><?php echo $common_data->pay_in_the_pay_band;?></td>
+      <td><?php echo !empty($common_data->pay_in_the_pay_band) ? $common_data->pay_in_the_pay_band : 'N/A';?></td>
     </tr>
     
    <?php /*?> <tr>
@@ -250,7 +284,7 @@ if($isVal){
     </tr>
     <tr>
       <th style="background-color:#00000000">Date of Retirement(According to Service Book)</th>
-      <td><?php echo implode('/', array_reverse(explode('-', $common_data->date_of_retirement)));?></td>
+      <td><?php echo !empty($common_data->date_of_retirement) ? implode('/', array_reverse(explode('-', $common_data->date_of_retirement))) : 'N/A';?></td>
     </tr>
   <tr>
   <th colspan="2" style="background: none repeat scroll 0 0 #473a39;color:white;text-align: center;font-size: 18px;line-height: 24px;font-weight: normal;font-family: 'Dosis',Arial,Verdana,serif;" class="first">Applicant Office Name and Address</th>
@@ -312,6 +346,14 @@ if($isVal){
       <th style="background-color:#00000000">Third Preference</th>
       <td><?php echo $preference_data[2]->estate_name;?></td>
     </tr>
+    <tr>
+      <th style="background-color:#00000000">Fourth Preference</th>   <?php //added by dg 28-08-2025 ?>
+      <td><?php echo $preference_data[3]->estate_name;?></td>
+    </tr>
+    <tr>
+      <th style="background-color:#00000000">Fifth Preference</th>  <?php  //added by dg 28-08-2025 ?>
+      <td><?php echo $preference_data[4]->estate_name;?></td>
+    </tr>
 <?php } ?>
     <!---------end-------->
     
@@ -324,7 +366,38 @@ if($isVal){
 //echo "<pre>";print_r($application_data);
     if(trim($entityType) == 'New Allotment') 
       {
-      ?>
+        if(isset($status_short_code) &&  $status_short_code == 'existing_occupant' ){
+          // echo "<pre>";print_r($headArr);die;
+           ?>
+        <tr>
+            <th style="background-color:#00000000">Possession Date</th>
+            <td ><?php
+             echo !empty($fetched_existing_occupant_data->possession_date) ? $fetched_existing_occupant_data->possession_date : 'Not Available';
+          ?></td>
+        </tr>
+        <tr>
+          <th style="background-color:#00000000">Estate Name</th>
+            <td ><?php 
+                echo $fetched_existing_occupant_data->estate_name;
+          ?></td>
+        </tr>
+
+        <tr>
+          <th style="background-color:#00000000">Block Name</th>
+            <td ><?php 
+                echo $fetched_existing_occupant_data->block_name;
+          ?></td>
+        </tr>
+        <tr>
+          <th style="background-color:#00000000">Flat No.</th>
+            <td ><?php 
+                echo $fetched_existing_occupant_data->flat_no;
+          ?></td>
+        </tr>
+
+      <?php 
+        }else{
+           ?>
         <tr>
           <th style="background-color:#00000000"><?php echo $headArr[0];?></th>
           <td ><?php 
@@ -339,6 +412,8 @@ if($isVal){
       </tr>
 
         <?php 
+        }
+     
       }else if(trim($entityType) == 'Vertical Shifting'|| trim($entityType) == 'Category Shifting')
       {
          ?>
@@ -370,6 +445,35 @@ if($isVal){
 
       <?php 
 
+      }else if(trim($entityType) == '' && isset($status_short_code) && $status_short_code == 'existing_occupant'){
+         ?>
+        <tr>
+            <th style="background-color:#00000000">Possession Date</th>
+            <td ><?php
+             echo !empty($fetched_existing_occupant_data->possession_date) ? $fetched_existing_occupant_data->possession_date : 'Not Available';
+          ?></td>
+        </tr>
+        <tr>
+          <th style="background-color:#00000000">Estate Name</th>
+            <td ><?php 
+                echo $fetched_existing_occupant_data->estate_name;
+          ?></td>
+        </tr>
+
+        <tr>
+          <th style="background-color:#00000000">Block Name</th>
+            <td ><?php 
+                echo $fetched_existing_occupant_data->block_name;
+          ?></td>
+        </tr>
+        <tr>
+          <th style="background-color:#00000000">Flat No.</th>
+            <td ><?php 
+                echo $fetched_existing_occupant_data->flat_no;
+          ?></td>
+        </tr>
+
+      <?php 
       }else{
 
         while($l < count($headArr)){?>

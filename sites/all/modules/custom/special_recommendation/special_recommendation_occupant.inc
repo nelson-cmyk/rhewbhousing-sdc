@@ -29,6 +29,16 @@ function special_recommendation_occupant($form, &$form_state, $online_applicatio
         '#suffix' => '</div>',
     );
 
+    
+    $form['personal_info']['allotment_process_date'] = array(
+		'#title' => t('Date of Allotment'),
+		'#type' => 'textfield',
+		'#attributes' => array('id' => 'edit-date-of-birth', 'class'=>array('form-control')),
+		'#required' => TRUE,
+		'#prefix' => '<div class="col-md-4"><div class="form-floating">',
+		'#suffix' => '</div></div>',
+	);
+
     $form['flat_info']['updated_rhe_name'] = array(
         '#title' => t('Name of the RHE'),
         '#type' => 'select',
@@ -168,10 +178,30 @@ function _reload_rhewise_flat_info_callback($form, &$form_state) {
 }
 
 function special_recommendation_occupant_submit($form, &$form_state) {
+    global $user;
     $val = $form_state['values'];
-    // print_r($val); die;
+    // echo "<pre>";print_r($val); die;
 
     $online_application_id = $val['online_application_id'];
+
+    // create allotment process number
+    $allotment_process_data = db_query("SELECT MAX(allotment_process_no) as allotment_process_no FROM housing_allotment_process WHERE allotment_process_type = 'MANUAL' OR allotment_process_type = 'ALOT'")->fetchObject();
+
+    if(!empty($allotment_process_data)){
+       $allotment_process_no = 'ALOT-' . str_pad((int) preg_replace('/\D/', '', $allotment_process_data->allotment_process_no) + 1, 2, '0', STR_PAD_LEFT); 
+    }else{
+        $allotment_process_no = 'ALOT-01';
+    }
+    
+    // Allotment Process insert into housing_allotment_process
+    $allotment_process_arr = array(
+        'allotment_date'    => DateTime::createFromFormat('d/m/Y', $val['allotment_process_date'])->format('Y-m-d'), //by dg 19-09-2025
+        'allotment_process_no' => $allotment_process_no,
+        'allotment_process_type' => 'MANUAL', // Added by Moumita on 07-08-2025
+        'allotment_flat_type' => $val['updated_flat_type'],
+    );
+    // echo "<pre>";print_r($allotment_process_arr); die;
+    db_insert('housing_allotment_process')->fields($allotment_process_arr)->execute();
 
 
    /* update new alltment application*/  
@@ -189,10 +219,10 @@ function special_recommendation_occupant_submit($form, &$form_state) {
     // housing_flat_occupant
     $housing_flat_occupantArr = array(
         'online_application_id' => $online_application_id,
-        'allotment_date' => date('Y-m-d H:i:s'),
+        'allotment_date' => DateTime::createFromFormat('d/m/Y', $val['allotment_process_date'])->format('Y-m-d'), //by dg 19-09-2025
         'flat_id' => $val['updated_flat_no'],
-        'allotment_no' => 'SR-' . $online_application_id.'-'.time(),
-        'allotment_process_no' => 'MANUAL',
+        'allotment_no' => 'MSR-' . $online_application_id.'-'.time(),
+        'allotment_process_no' => $allotment_process_no,
         'allotment_approve_or_reject_date' => date('Y-m-d H:i:s'),
     );
     // check for duplicate entry
@@ -205,7 +235,7 @@ function special_recommendation_occupant_submit($form, &$form_state) {
     db_update('housing_online_application')->fields(array('status' => 'allotted'))->condition('online_application_id', $online_application_id)->execute();
 
     // update housing_flat by flat_id 
-    db_update('housing_flat')->fields(array('flat_status_id' => 2))->condition('flat_id', $val['updated_flat_no'])->execute();
+    db_update('housing_flat')->fields(array('flat_status_id' => 2, 'modified_by_uid'=> $user->uid))->condition('flat_id', $val['updated_flat_no'])->execute();
 
     // insert housing_process_flow
     $process_flow_arr = array(
@@ -216,8 +246,9 @@ function special_recommendation_occupant_submit($form, &$form_state) {
         'short_code' =>'allotted'
     );
     db_insert('housing_process_flow')->fields($process_flow_arr)->execute();
+    special_recommendation_remove(encrypt_url($online_application_id) , $action = 'manual');
 
 
-    drupal_set_message(t('Flat has been successfully tagged for special recommendation.'));
-    drupal_goto('special-recommendation-list-view');
+    
+    // drupal_goto('special-recommendation-list-view');
 }

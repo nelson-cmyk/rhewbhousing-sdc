@@ -61,6 +61,13 @@
 			'page arguments' => array(1),
 			'access arguments' => array('access content'),
 		);
+
+		$items['testmail-link'] = array(
+			'title' => 'Test Mail',	
+			'page callback' => 'check_mail_send_status',
+			// 'page arguments' => array(1),
+			'access arguments' => array('access content'),
+		);
 		return $items;
   	}
     
@@ -142,7 +149,7 @@
 			'#prefix' => '<div class="col-md-6"><div class="form-floating">',
 			'#suffix' => '</div></div></div>',
 
-			'#element_validate' => array('element_validate_alphabatic_fullstop'), 
+			// '#element_validate' => array('element_validate_alphabatic_fullstop'), 
 			'#required' => TRUE,
 			'#attributes' => array('oninput'=>"this.value=this.value.toUpperCase()", 'class'=>array('form-control')),
 		);
@@ -162,7 +169,7 @@
 			'#required' => TRUE,
 			'#prefix' => '<div class="row"><div class="col-md-6"><div class="form-floating">',
 			'#suffix' => '</div></div>',
-			'#element_validate' => array('element_validate_streetaddress'), 
+			// '#element_validate' => array('element_validate_streetaddress'), 
 			'#attributes' => array('oninput'=>"this.value=this.value.toUpperCase()", 'class'=>array('form-control')),
 			
 		);
@@ -172,7 +179,7 @@
 			'#required' => TRUE,
 			'#prefix' => '<div class="col-md-6"><div class="form-floating">',
 			'#suffix' => '</div></div></div>',
-			'#element_validate' => array('element_validate_alphabatic_text'), 
+			// '#element_validate' => array('element_validate_alphabatic_text'), 
 			'#attributes' => array('oninput'=>"this.value=this.value.toUpperCase()", 'class'=>array('form-control')),
 			
 		);
@@ -182,7 +189,7 @@
 			'#required' => TRUE,
 			'#prefix' => '<div class="row"><div class="col-md-4"><div class="form-floating">',
 			'#suffix' => '</div></div>',
-			'#element_validate' => array('element_validate_alphabatic_text'), 
+			// '#element_validate' => array('element_validate_alphabatic_text'), 
 			'#attributes' => array('oninput'=>"this.value=this.value.toUpperCase()", 'class'=>array('form-control')),
 			
 		);
@@ -244,7 +251,7 @@
 			'#required' => TRUE,
 			'#prefix' => '<div class="row"><div class="col-md-6" id="reload_present_street"><div class="form-floating">',
 			'#suffix' => '</div></div>',
-			'#element_validate' => array('element_validate_streetaddress'), 
+			// '#element_validate' => array('element_validate_streetaddress'), 
 			'#attributes' => array('oninput'=>"this.value=this.value.toUpperCase()", 'class'=>array('form-control')), //'id' => 'present_street',
 			
 		);
@@ -254,7 +261,7 @@
 			'#required' => TRUE,
 			'#prefix' => '<div class="col-md-6" id="reload_present_city_town_village"><div class="form-floating">',
 			'#suffix' => '</div></div></div>',
-			'#element_validate' => array('element_validate_alphabatic_text'), 
+			// '#element_validate' => array('element_validate_alphabatic_text'), 
 			'#attributes' => array('oninput'=>"this.value=this.value.toUpperCase()", 'class'=>array('form-control')), //'id' => 'present_city_town_village', 
 			
 		);
@@ -264,7 +271,7 @@
 			'#required' => TRUE,
 			'#prefix' => '<div class="row"><div class="col-md-4" id="reload_present_post_office"><div class="form-floating">',
 			'#suffix' => '</div></div>',
-			'#element_validate' => array('element_validate_alphabatic_text'), 
+			// '#element_validate' => array('element_validate_alphabatic_text'), 
 			'#attributes' => array('oninput'=>"this.value=this.value.toUpperCase()", 'class'=>array('form-control')), //'id' => 'present_post_office', 
 			
 		);
@@ -398,7 +405,7 @@
 		'#required' => TRUE,
 		'#prefix' => '<div class="col-md-4"><div class="form-floating">',
 		'#suffix' => '</div></div>',
-		'#element_validate' => array('element_validate_textarea'),
+		// '#element_validate' => array('element_validate_textarea'),
 		'#attributes' => array('oninput'=>"this.value=this.value.toUpperCase()",'class'=>array('form-control')),
 		//'#attributes' => array('id' => 'edit-app-designation', 'oncopy' => "return false", 'onpaste' => "return false"),
 		
@@ -446,7 +453,8 @@
 	
 	$form['official_info']['app_posting_place'] = array(
 		'#title' => t('Place of Posting'),
-		'#type' => 'textfield',
+		// '#type' => 'textfield',
+		'#type' => 'textarea',
 		'#required' => TRUE,
 		'#prefix' => '<div class="col-md-4"><div class="form-floating">',
 		'#suffix' => '</div></div>',
@@ -460,7 +468,7 @@
 		'#required' => TRUE,
 		'#prefix' => '<div class="col-md-4"><div class="form-floating">',
 		'#suffix' => '</div></div></div>',
-		'#element_validate' => array('element_validate_alphabatic_text'),
+		// '#element_validate' => array('element_validate_alphabatic_text'),
 		'#attributes' => array('oninput'=>"this.value=this.value.toUpperCase()", 'class' => array('form-control')), 
 		
 	);
@@ -507,14 +515,15 @@
 		'#required' => TRUE,
 		'#prefix' => '<div class="row"><div class="col-md-4"><div class="form-floating">',
 		'#suffix' => '</div></div>',
-		'#element_validate' => array('element_validate_textarea'), 
+		// '#element_validate' => array('element_validate_textarea'), 
 		// '#attributes' => array('oninput'=>"this.value=this.value.toUpperCase()", 'class' => array('numeric_positive form-control')), // off on 22-07-2025 By Moumita
 		'#attributes' => array('oninput'=>"this.value=this.value.toUpperCase()", 'class' => array('form-control')),
 	);
 	
 	$form['office_add']['office_street'] = array(
 		'#title' => t('Address'),
-		'#type' => 'textfield',
+		// '#type' => 'textfield',
+		'#type' => 'textarea',
 		'#required' => TRUE,
 		'#prefix' => '<div class="col-md-4"><div class="form-floating">',
 		'#suffix' => '</div></div>',
@@ -528,7 +537,7 @@
 		'#required' => TRUE,
 		'#prefix' => '<div class="col-md-4"><div class="form-floating">',
 		'#suffix' => '</div></div></div>',
-		'#element_validate' => array('element_validate_alphabatic_text'), 
+		// '#element_validate' => array('element_validate_alphabatic_text'), 
 		'#attributes' => array('oninput'=>"this.value=this.value.toUpperCase()", 'class' => array('form-control')),
 		
 	);
@@ -538,7 +547,7 @@
 		'#required' => TRUE,
 		'#prefix' => '<div class="row"><div class="col-md-3"><div class="form-floating">',
 		'#suffix' => '</div></div>',
-		'#element_validate' => array('element_validate_alphabatic_text'), 
+		// '#element_validate' => array('element_validate_alphabatic_text'), 
 		'#attributes' => array('oninput'=>"this.value=this.value.toUpperCase()", 'class' => array('form-control')),
 		
 	);
@@ -567,7 +576,7 @@
 		'#type' => 'textfield',
 		'#maxlength' => 15,
 		'#required' => TRUE,
-		'#element_validate' => array('element_validate_telephoneno'), 
+		// '#element_validate' => array('element_validate_telephoneno'), 
 		'#prefix' => '<div class="col-md-3"><div class="form-floating">',
 		'#suffix' => '</div></div></div>',
 		'#attributes' => array('class' => array('numeric_positive form-select')),
@@ -648,11 +657,8 @@
 		'#type' => 'markup',
 		'#markup' => '</div>',
 	);
-		
-
-
-		
-		return $form;
+	
+	return $form;
 	}
 	
 	
@@ -714,4 +720,169 @@ function get_status_id($status = ''){
 	$data = $result->fetchAssoc();
 	
 	return $data['status_id'];
+}
+
+function check_mail_send_status(){
+
+
+	// $to = 'sayantika.debnath@nic.in';
+	$to = 'techhelp.housing@gmail.com';
+
+	// $user_info = get_userinfo_by_onlineapp_id($app_id = 34);
+	// $to = $user_info['mail']; 
+	// $to = 'sayantika.debnath@nic.gov.in';
+	$subject = 'OTP Check Mail from e-Allotment System';
+	$name = 'RHE';
+
+	$message = 'Dear '.$user_info['applicant_name'].', your application for RHE has been rejected by competent authority. For more details, you may please log in to rhe.wb.gov.in
+-Dept. of Housing, GoWB';
+
+	$message = 'This is a test mail from e-Allotment System for OTP.';
+
+	if($to !=''){ 
+		custom_mail_function($to, $subject, $message, $name, 'otp');
+	}
+	$dest = $user_info['mobile_no'];
+	$dest = '8017090753';
+	$template_id = '1107175508616693124';
+	if($dest !=''){
+		custom_sms_function($dest, $message, $template_id);
+	}
+
+	
+
+	// custom_mail_function($to, $subject, $message, $name, 'otp');
+
+	// custom_sms_function($dest, $message, $template_id);
+
+	echo 'all ok';
+	die;
+
+}
+
+function custom_mail_function($to ='', $subject='', $message='', $name ='', $otp = ''){
+	global $base_root, $base_path;
+	
+	// Place these at the very top of your module file
+	require_once DRUPAL_ROOT . '/sites/all/libraries/PHPMailer-master/src/Exception.php';
+	require_once DRUPAL_ROOT . '/sites/all/libraries/PHPMailer-master/src/PHPMailer.php';
+	require_once DRUPAL_ROOT . '/sites/all/libraries/PHPMailer-master/src/SMTP.php';
+
+
+	// use PHPMailer\PHPMailer\PHPMailer;
+	// use PHPMailer\PHPMailer\Exception;
+
+	// $mail = new PHPMailer(true);
+	$mail = new \PHPMailer\PHPMailer\PHPMailer(true);
+
+	try {
+		// Server settings
+
+
+		$mail->isSMTP();
+		if($otp == 'otp'){
+			//$mail->Host       = '164.100.2.239'; // https://otprelay.nic.in  //off for migration on 09-02-2026
+			$mail->Host       = '164.100.172.25'; // https://otprelay.nic.in
+		}else{
+			$mail->Host       = '164.100.13.55'; // https://smtpsgwhyd.nic.in
+		}
+		
+		$mail->Port       = 465;               // use 587 instead of 465
+		$mail->SMTPSecure = 'tls';             // encryption required
+		$mail->SMTPAuth   = true;              // must be true if using username/password
+
+		$mail->Username   = 'noreply-eallotment@bangla.gov.in';
+		$mail->Password   = 'G2#pS2@uW7';
+
+		$mail->SMTPDebug  = 0; 
+		$mail->Debugoutput = 'html';
+
+		$mail->SMTPOptions = [
+			'ssl' => [
+				'verify_peer'       => false,
+				'verify_peer_name'  => false,
+				'allow_self_signed' => true
+			]
+		];
+
+		// Sender & recipient
+		$mail->setFrom('noreply-eallotment@bangla.gov.in', 'Noreply e-Allotment');
+		$mail->addAddress($to);
+
+		// Content
+		$mail->isHTML(true);
+		$mail->Subject = $subject;
+		$mail->Body    = $message;
+		$mail->AltBody = '';
+
+		// $mail->send();
+
+
+		if(!$mail->send()) { // start
+		return false;
+			// echo 'Message could not be sent.';
+			// echo 'Mailer Error: ' . $mail->ErrorInfo;
+		}else{
+			// echo 'Message has been sent';
+		return true;
+		} // end
+		
+		drupal_set_message('Message has been sent successfully!');
+	} catch (Exception $e) {
+		drupal_set_message('Message could not be sent. Mailer Error: ' . $mail->ErrorInfo, 'error');
+	}
+	//die;
+
+}
+
+function custom_sms_function($dest='', $msg='', $template_id = ''){
+    
+    $uid	=	'wbhousing.sms'; 
+    $pass	=	'bJoddiHP';
+
+    $send = 'RHE';
+    $url = "https://smsgw.sms.gov.in/failsafe/HttpLink?";
+    
+
+    $data = "username=$uid&pin=$pass&message=$msg&mnumber=$dest&signature=$send&dlt_entity_id=1101589480000043999&dlt_template_id=$template_id"; 
+
+    
+
+    $ch 	= 	curl_init();
+    curl_setopt($ch, CURLOPT_URL, $url);
+    curl_setopt($ch, CURLOPT_HEADER, 0);
+    curl_setopt($ch, CURLOPT_POST, 1);
+    curl_setopt($ch, CURLOPT_POSTFIELDS, $data);
+    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+    curl_setopt($ch, CURLOPT_SSL_VERIFYPEER,false);
+    curl_setopt($ch, CURLOPT_SSL_VERIFYHOST,1);
+    curl_setopt($ch, CURLOPT_CAINFO,'/etc/pki/tls/certs/ca-bundle.crt');
+    if (curl_errno($ch)) echo 'Curl error: ' . curl_error($ch);
+    else $curl_output =curl_exec($ch);
+    curl_close($ch);  // echo $curl_output; echo 'aa'; die;
+    if($curl_output){
+    // echo "sent";
+    }else{
+    // echo "not sent";
+    }
+}
+
+function get_userinfo_by_onlineapp_id($application_id = ''){
+	if($application_id !='' && $application_id !=0){
+		$query = db_select('housing_applicant_official_detail', 'haod');
+		$query->innerJoin('housing_online_application', 'hoa', 'haod.applicant_official_detail_id = hoa.applicant_official_detail_id');
+		$query->innerJoin('housing_applicant', 'ha', 'ha.housing_applicant_id = haod.housing_applicant_id');
+		$query->innerJoin('users', 'u', 'haod.uid = u.uid');
+		$query->fields('u', array('uid','mail'));
+		$query->addField('ha', 'mobile_no');
+		$query->addField('ha', 'applicant_name');
+		$query->condition('hoa.online_application_id',$application_id,'=');
+		$result = $query->execute();  
+		$data = $result->fetchAssoc();
+		
+		return $data;
+		
+	}else{
+		return '';
+	}
 }

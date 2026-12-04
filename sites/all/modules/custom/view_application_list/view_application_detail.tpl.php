@@ -43,126 +43,35 @@ if($isVal){
       <table class="table table-list"><!--sd 21-06-2024--->
 		  <tr>
      <?php
-  		if($common_data->uri_app_form != '') {
-  			$path = substr($common_data->uri_app_form, 9);
-  			$custom_file_name = $custom_filename.'_Signed_Form';
+  		
+     if($application_arr[1]->allotment_category !='General'){
+        if($common_data->uri_extra_doc == '') {
+          $url_code = '<span color="red">Supporting Document Not Uploaded<br/></span>';
+        }else{
+          $doc_path = file_create_url($common_data->uri_extra_doc);
+          $url_code = l('Download Supporting Document',$doc_path,array('html'=>TRUE,'attributes' => array('download' => 'suporting_document', 'class' => 'btn bg-dark  px-5 rounded-pill text-white fw-bolder ')));
+        }
+      }else{
+        $url_code = '';
+      }
 	   ?>
 				<td colspan="2">
         <?php					
-    		/*echo l('<img height="18" width="18" src="../'.drupal_get_path('module', 'view_application_list').'/images/pdf_icon.png" title="Download Application" alt="PDF Icon">Download Application', 'application_detail_pdf/'.encrypt_url($common_data->online_application_id).'/App_Details_'.$common_data->application_no, array('html'=>TRUE, 'attributes' => array('target' => '_blank', 'style' => 'color: #0090C7;font-weight: 400;text-decoration: none; font-size:14px')));*/
-    		
-    			/*echo l('<img height="30" width="30" src="'.$base_path.drupal_get_path('module', 'view_application_list').'/images/download.png" title="Download Signed 
-    			Application Form" alt="Download Icon">Download Signed Application Form', $download_path.$path, array('html'=>TRUE, 
-    			'attributes' => array('download' => $custom_file_name, 'style' => 'color: #0090C7;font-weight: 400;text-decoration: none; font-size:14px')));*///turned off sd 21-06-2024
-
-          echo l('Download Signed Application Form',$download_path.$path,array('html'=>TRUE,'attributes' => array('download' => $custom_file_name, 'class' => 'btn bg-dark  px-5 rounded-pill text-white fw-bolder ')));//sd 21-06-2024
+    	
+          echo $url_code;
     	   ?>
         </td>
         </tr>
       <tr>
-      <?php
-  		}
-  	 ?>
     	
     <?php
-////////// code off by debaleena/////
-
-
-		/* if(trim($entityType) == 'New Allotment') {
-			if($common_data->uri_doc != '') {
-				$path = substr($common_data->uri_doc, 9);
-				$custom_file_name = $custom_filename.'_Payslip';
-	?>
-    		
-    <td>
-    <?php					
-		// echo l('<img height="30" width="30" src="'.$base_path.drupal_get_path('module', 'view_application_list').'/images/download_icon.png" title="Download Payslip" alt="PDF Icon">Download Payslip', $download_path.$path, array('html'=>TRUE, 'attributes' => array('download' => $custom_file_name, 'style' => 'color: #0090C7;font-weight: 400;text-decoration: none; font-size:14px')));//sd turned off 21-06-2024
-     
-     echo l('Download Payslip',$download_path.$path,array('html'=>TRUE,'attributes' => array('download' => $custom_file_name, 'class' => 'btn bg-dark  px-5 rounded-pill text-white fw-bolder ')));//sd 21-06-2024
-
-	?>
-    </td>
-    <?php
-			}
-			if($common_data->uri_extra_doc != '') {
-				$path = substr($common_data->uri_extra_doc, 9);
-				$custom_file_name = $custom_filename.'_Category_Supporting_Doc';
-	?>
-    <td> 
-    <?php					
-		echo l('<img height="30" width="30" src="../'.drupal_get_path('module', 'view_application_list').'/images/download_icon.png" title="Download Allotment Reason Supporting Document" alt="PDF Icon">Download Allotment Reason Supporting Document', $download_path.$path, array('html'=>TRUE, 'attributes' => array('download' => $custom_file_name, 'style' => 'color: #0090C7;font-weight: 400;text-decoration: none; font-size:14px')));
-	?>
-                </td>
-    <?php		
-			}
-    } */
-
-
-      /////added by debaleena 31-07-2024///////////
-
-      if($common_data->status == 'applied' || $common_data->status == 'ddo_verified_1' || $common_data->status == 'housing_sup_approved_1'
-      || $common_data->status == 'allotted' || $common_data->status == 'ddo_verified_2' || $common_data->status == 'applicant_acceptance' || 
-      $common_data->status == 'housing_sup_approved_2' || $common_data->status == 'license_generate' || $common_data->status == 'housingapprover_approved_1'){ ?>
-
-        
-
-        <?php 
-           if($common_data->uri_extra_doc != ''){
-            echo l('Download Allotment Reason Supporting Document',$base_root.$base_path.'sites/default/files/doc/extra_doc'.$common_data->uid.'/'.$common_data->uri_extra_doc,array('html'=>TRUE,'attributes' => 
-            array('download' => $common_data->uri_extra_doc, 'class' => 'btn bg-dark  px-10 fa fa-download rounded-pill text-white fw-bolder', 'style' => 'font-size:18px')));
-           }
-        ?>
-        
-          
-     
-
-      
-     <?php  } 
-
-
-      ////////end//////////
-
-
-
-    //  echo  $common_data->short_code;die;
 
     if($page_status=='action-list'){
       $status_for_ddo_osd = $common_data->status;
     }else{
       $status_for_ddo_osd = $common_data->short_code;
     }
-    //if($common_data->status == 'applicant_acceptance' || $common_data->status == 'ddo_verified_2' || $common_data->status == 'housing_sup_approved_2' || $common_data->status == 'applicant_reject' || $common_data->status == 'ddo_reject_2' || $common_data->status == 'housing_sup_reject_2' || $common_data->status == 'license_generate'){ 
-    ///////////debaleena 09-08-2024/////
-     if(isset($status_for_ddo_osd) && ($status_for_ddo_osd == 'applicant_acceptance' || $status_for_ddo_osd == 'ddo_verified_2' || $status_for_ddo_osd == 'housing_sup_approved_2' || $status_for_ddo_osd == 'applicant_reject' || $status_for_ddo_osd == 'ddo_reject_2' || $status_for_ddo_osd == 'housing_sup_reject_2' || $status_for_ddo_osd == 'license_generate')){
-      // if(isset($output['latest_short_code']) && $output['latest_short_code'] == 'applicant_acceptance' || $output['latest_short_code'] == 'ddo_verified_2' || $output['latest_short_code'] == 'housing_sup_approved_2' || $output['latest_short_code'] == 'ddo_reject_2' ||
-      // $output['latest_short_code'] == 'housing_sup_reject_2' || $output['latest_short_code'] == 'license_generate'){
-      
-      ?>
-      <td>
-
-        <?php 
-            // echo l('<img height="30" width="30" src="'.$base_path.drupal_get_path('module', 'application_of_registration_list').'/images/download_icon.png " title="Download Offer Letter" alt="PDF Icon">Uploaded Current Pay Slip',$output['doc']['current_pay_slip_url'],array('html' => true , 'attributes'=> array('download' => $output['doc']['license_application_signed_form_fname'], 'style' => 'color: #0090C7;font-weight: 400;text-decoration: none; font-size:14px'))); //turned odd sd 21-06-2024
-
-          echo l('Uploaded Current Pay Slip',$output['doc']['current_pay_slip_url'],array('html'=>TRUE,'attributes' => array('download' => $output['doc']['license_application_signed_form_fname'], 'class' => 'btn bg-dark fa fa-download px-10 rounded-pill text-white fw-bolder')));//sd 21-06-2024
-        ?>
-        
-          
-      
-        <?php 
-        // echo l('<img height="30" width="30" src="'.$base_path.drupal_get_path('module', 'application_of_registration_list').'/images/download_icon.png " title="Declaration Form" alt="PDF Icon">Uploaded Declaration Signed Form',$output['doc']['declaration_signed_form_url'],array('html'=>true,'attributes'=>array('download' => $output['doc']['declaration_signed_form_fname'], 'style' => 'color: #0090C7;font-weight: 400;text-decoration: none; font-size:14px'))); // turned off sd 21-06-2024
-
-        echo l('Uploaded Declaration Signed Form',$output['doc']['declaration_signed_form_url'],array('html'=>TRUE,'attributes' => array('download' => $output['doc']['declaration_signed_form_fname'], 'class' => 'btn bg-dark  fa fa-download px-10 rounded-pill text-white fw-bolder')));//sd 21-06-2024
-      ?>
-        <?php 
-        // echo l('<img height="30" width="30" src="'.$base_path.drupal_get_path('module', 'application_of_registration_list').'/images/download_icon.png " title="Licence Form" alt="PDF Icon">Uploaded Licence Application Signed Form',$output['doc']['license_application_signed_form_url'],array('html'=>true,'attributes'=>array('download' => $output['doc']['current_pay_slip_fname'], 'style' => 'color: #0090C7;font-weight: 400;text-decoration: none; font-size:14px')));  turned off sd 21-06-2024
-
-        echo l('Uploaded Declaration Signed Form',$output['doc']['license_application_signed_form_url'],array('html'=>TRUE,'attributes' => array('download' => $output['doc']['current_pay_slip_fname'], 'class' => 'btn bg-dark  fa fa-download px-10 rounded-pill text-white fw-bolder')));//sd 21-06-2024
-
-      ?></td>
-
-      <?php
-      
-		}
+   
 		if(trim($entityType) == 'Vertical Shifting') {
 			if($common_data->uri_vs != '') {
 				$path = substr($common_data->uri_vs, 9);
@@ -170,22 +79,19 @@ if($isVal){
 	?>
     			<td>
     <?php					
-		// echo l('<img height="30" width="30" src="../'.drupal_get_path('module', 'view_application_list').'/images/download_icon.png" title="Download Current Licence" alt="PDF Icon">Download Current Licence', $download_path.$path, array('html'=>TRUE, 'attributes' => array('download' => $custom_file_name, 'style' => 'color: #0090C7;font-weight: 400;text-decoration: none; font-size:14px')));//turned off sd 21-06-2024
-
+		
     echo l(' Download Current Licence',$download_path.$path,array('html'=>TRUE,'attributes' => array('download' => $custom_file_name, 'class' => 'btn bg-dark  px-4 fa fa-download rounded-pill text-white fw-bolder')));//sd 21-06-2024
 	?>
                 </td>
     <?php
 			}			
-		}
-		else if(trim($entityType) == 'Category Shifting') {
+		}else if(trim($entityType) == 'Category Shifting') {
 			if($common_data->uri_cs != '') {
 				$path = substr($common_data->uri_cs, 9);
 				$custom_file_name = $custom_filename.'_Current_Licence';
 	?>
     			<td>
     <?php					
-		    //echo l('<img height="30" width="30" src="../'.drupal_get_path('module', 'view_application_list').'/images/download_icon.png" title="Download Current Licence" alt="PDF Icon">Download Current Licence', $download_path.$path, array('html'=>TRUE, 'attributes' => array('download' => $custom_file_name, 'style' => 'color: #0090C7;font-weight: 400;text-decoration: none; font-size:14px')));//turned off sd 21-06-2024
 
       echo l(' Download Current Licence',$download_path.$path,array('html'=>TRUE,'attributes' => array('download' => $custom_file_name, 'class' => 'btn bg-dark  px-4 fa fa-download rounded-pill text-white fw-bolder')));//sd 21-06-2024
 	?>
@@ -193,26 +99,7 @@ if($isVal){
     <?php
 			}			
 		}
-		else if(trim($entityType) == 'New Licence' || trim($entityType) == 'VS Licence' || trim($entityType) == 'CS Licence' || trim($entityType) == 'Renew Licence') {
-			if($common_data->uri_licence != '') {
-				$path = substr($common_data->uri_licence, 9);
-				$custom_file_name = $custom_filename.'_Necessary_Doc_Payslip';
-	?>
-    			<td>
-    <?php					
-		//echo l('<img height="30" width="30" src="../'.drupal_get_path('module', 'view_application_list').'/images/download_icon.png" title="Download Necessary Document" alt="PDF Icon">Download Necessary Document', $download_path.$path, array('html'=>TRUE, 'attributes' => array('download' => $custom_file_name, 'style' => 'color: #0090C7;font-weight: 400;text-decoration: none; font-size:14px')));//turned off sd 21-06-2024
-
-    echo l('Download Necessary Document',$download_path.$path,array('html'=>TRUE,'attributes' => array('download' => $custom_file_name, 'class' => 'btn bg-dark  px-5 rounded-pill text-white fw-bolder')));//sd 21-06-2024
-
-
-	?>
-                </td>
-                </tr>
-        </table>
-    </div>
-    <?php
-			}			
-		}
+		
 	?>
     	
 
@@ -549,6 +436,7 @@ if($isVal){
       
       
       if(isset($common_data->remarks)){
+
         ?>
 
     <th colspan="2" style="background: none repeat scroll 0 0 #473a39;color:white;text-align: center;font-size: 18px;line-height: 24px;font-weight: 
@@ -565,10 +453,11 @@ if($isVal){
       $reject_uri = end($uriArray);
       $rejected_status = decrypt_url($reject_uri);
       $rejected_status=trim(preg_replace("/[^ \w]+/", "", $rejected_status));
-      $page_status = $uriArray[4];
-      // print_r($uriArray);die;
+      $page_status = $uriArray[3];  //$uriArray[4] to $uriArray[3] changed by dg 03-11-2025
+      
      if($rejected_status == 'housing_sup_reject_1' || $rejected_status == 'housing_official_reject' || $rejected_status == 'housing_sup_reject_2' || $rejected_status == 'housingapprover_reject1' || $rejected_status == 'housingapprover_reject2') {
       if($page_status == 'action-list'){
+      	//echo "hiiiiii".$page_status;die;
         $string = $common_data->application_no;
         $parts = explode('-', $string);
         $entity = $parts[0];

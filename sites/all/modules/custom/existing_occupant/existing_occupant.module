@@ -70,6 +70,7 @@
 		// 	// 'access arguments' => array('administer Existing Occupant List')
 		// );
 
+		//~~ This link is only for RHE Division & Subdivision ~~\\
 		// Done by Subham dt.24-06-2025
 		$items['rhewise_occupant_draft_list'] = array(
 			'title' => 'Existing Occupant List Without HRMS ID',
@@ -79,6 +80,29 @@
 			'access arguments' => array('administer Existing Occupant')
 			// 'access arguments' => array('administer Existing Occupant List')
 		);
+		//~~ End ~~\\
+
+		//~~ This link is for other official users except Division & Subdivision ~~\\
+		// Done by Subham dt.22-08-2025
+		$items['existing-occupant-list-wohrms'] = array(
+			'title' => 'Existing Occupant List Without HRMS ID',
+			'page callback'=>'drupal_get_form',
+			'page arguments'=> array('existing_occupant_list_wohrms_form'),   
+			'file' => 'include/existing_occupant_draft_list_form.inc', 
+			'access arguments' => array('administer Existing Occupant')
+		);
+
+		//~~ This link is for other official users except Division & Subdivision ~~\\
+		// Done by Subham dt.22-08-2025
+		$items['existing-occupant-list-whrms'] = array(
+			'title' => 'Existing Occupant List With HRMS ID',
+			'page callback'=>'drupal_get_form',
+			'page arguments'=> array('existing_occupant_list_whrms_form'),   
+			'file' => 'include/existing_occupant_list_form.inc',
+			'access arguments' => array('administer Existing Occupant')
+			// 'access arguments' => array('administer Existing Occupant List')
+		);
+		//~~ End ~~\\
 
 		//menu for division user
 		$items['rhewise_occupantlist'] = array(
@@ -112,6 +136,7 @@
 		// 	'access arguments' => array('access content')
 		// );
 
+		//~~ This link is only for RHE Division & Subdivision ~~\\
         /*Done by Subham dt.24-06-2025*/
 		$items['view-occupant-list'] = array(
 			'title' => 'Existing Occupant List With HRMS ID',
@@ -121,6 +146,8 @@
 			'access arguments' => array('administer Existing Occupant')
 			// 'access arguments' => array('administer Existing Occupant List')
 		);
+		//~~ End ~~\\
+
 		/* comment out because the url has been modified at unauthorized_occupant.module by Subham on 10-07-2025 */
 		// $items['view-unauthorised-occupants'] = array(
 		// 	'title' => 'Unauthorised Occupant List',
@@ -267,6 +294,20 @@
 			return $query->execute();		
 		}
 	}
+
+	function get_flat_status_id($flat_id = ''){  //added by dg 01-06-2026
+		if($flat_id != 0) {
+			$query = db_select('housing_flat', 'hf');
+			$query->addField('hf', 'flat_status_id');
+			$query->condition('hf.flat_status_id', 1, '!=');
+			$query->condition('hf.flat_id', $flat_id, '=');
+			$result = $query->execute()->fetchobject();	
+			
+			$flat_status_id = $result->flat_status_id;
+			// echo $flat_status_id;die;
+			return $flat_status_id;	
+		}
+	}
 	
 	function get_occupant_rhe_details($flat_id = '') {
 		if($flat_id !== '' && is_numeric($flat_id)) {	
@@ -363,6 +404,36 @@
 			$query->orderBy('flat_id', 'ASC');
 			$result = $query->execute();
 			
+			if($result->rowCount() > 0) {
+				foreach($result as $val) {
+					$flat_no_options[$val->flat_id] = $val->flat_no;
+				}
+				return $flat_no_options;
+			} else {
+				$flat_no_options[''] = 'No Data Found';
+				return $flat_no_options;		
+			}
+		}
+	}
+
+	function flatno_under_rhe_updated($rhe_name = '', $flat_type = '', $block_name = '') { // function created by dg 22-08-2025
+		$flat_no_options = array('' => '- Select -');
+		if($rhe_name !== '' && $flat_type !== '' && $block_name !== '' && is_numeric($rhe_name) && is_numeric($flat_type) && is_numeric($block_name)) {
+			$query = db_select('housing_flat', 'hf');
+			$query->leftJoin('housing_flat_occupant', 'hfo', 'hf.flat_id = hfo.flat_id');
+			$query->leftJoin('housing_existing_occupant_draft', 'heod', 'hf.flat_id = heod.flat_id');
+			$query->addField('hf', 'flat_id');
+			$query->addField('hf', 'flat_no');
+			$db_and = db_and();
+			$db_and->condition('hf.estate_id', $rhe_name, '=');
+			$db_and->condition('hf.flat_type_id', $flat_type, '=');
+			$db_and->condition('hf.block_id', $block_name, '=');
+			//$db_and->condition('hfo.flat_id', NULL, 'is');
+			//$db_and->condition('heod.flat_id', NULL, 'IS');
+			$query->condition($db_and);
+			$query->orderBy('flat_id', 'ASC');
+			$result = $query->execute();
+			// echo $query;die;
 			if($result->rowCount() > 0) {
 				foreach($result as $val) {
 					$flat_no_options[$val->flat_id] = $val->flat_no;
@@ -805,7 +876,7 @@
 
 		//$query->condition('hoa.status', 'existing_occupant', '='); // turned off by dg because if any existing occupant data become vs cs applied, then view details data is not showing
 		$query->condition('haod.uid',$uid);
-		$query->condition('haod.is_active',1);  // added by dg 28-07-2025
+		// $query->condition('haod.is_active',1);  // added by dg 28-07-2025 // offed by Moumita 22-09-2025 
 
 		$query->fields('ha', array('applicant_name','applicant_name','guardian_name','date_of_birth','mobile_no','gender','permanent_street','permanent_city_town_village','permanent_post_office','permanent_pincode','permanent_district','permanent_present_same','present_street','present_city_town_village','present_post_office','present_pincode','present_district'));
 		$query->addField('he', 'estate_name');
@@ -868,7 +939,7 @@
 		            <th colspan="2" style="background: none repeat scroll 0 0 #473a39;color:white;text-align: center;font-size: 18px;line-height: 24px; font-weight: normal;font-family: "Dosis",Arial,Verdana,serif;" class="first">Application Information</th>
 		          </tr>
 		           <tr>
-		            <th style="background-color:#00000000" width="50%">Application Number:</th>
+		            <th style="background-color:#00000000" width="50%">Application Type:</th>
 		            <td width="50%">Application for Existing Occupant</td>
 		          </tr>
 		          <tr>
@@ -1239,7 +1310,7 @@
 		            <th style="background-color:#00000000">License Issue Date :</th>
 		            <td>'.(isset($data->license_issue_date) ? $data->license_issue_date : 'Not Avalaible').'</td>
 		          </tr>
-		          
+		         
 		          <tr>
 		            <th style="background-color:#00000000">Occupant Status :</th>
 		            <td>'.(isset($data->authorised_or_not) ? $data->authorised_or_not : 'Not Avalaible').'</td>

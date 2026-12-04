@@ -60,13 +60,36 @@ function pwd_handler(form){	// alert(8888);
 	
 }
 </script>
-
 <section class="admin-login-bg text-center">
     <div class="admin-login-top-bg">
-        <div><a href="#" target="_self"><img src="<?= $base_root.$base_path ?>sites/all/themes/outertheme/images/admin-logo-rhe.png"
-                    alt="e-Allotment of Rental Housing Estates" title="e-Allotment of Rental Housing Estates"></a>
-        </div>
-        <h2 class="mt-4">Admin Sign in to Continue</h2>
+        <div class=" align-items-center">
+    
+    <!-- Logo -->
+    <a href="<?= $base_root.$base_path ?>" >    <!-- Added by Sangita 11-05-2026 -->
+        <img 
+            src="<?= $base_root.$base_path ?>sites/all/themes/outertheme/images/WB_gov_logo.png" 
+            alt="e-Allotment of Rental Housing Estates" 
+            title="e-Allotment of Rental Housing Estates"
+            style="max-height: 100px;"
+            class="mt-2"
+        >
+    </a>
+
+    <!-- Text beside logo -->
+    <div class="logo-text">
+        <h2 style="margin:0; font-size:32px; font-weight:700; color:#003b8e;">
+            e-Allotment of RHE
+        </h2>
+        <h4 style="margin:0; font-size:20px; font-weight:600; color:#222;">
+            Housing Department
+        </h4>
+        <p style="margin:0; font-size:18px; color:#444;">
+            Govt. of West Bengal
+        </p>
+    </div>
+
+</div>
+        <p class="Admin_Sign">Admin Sign in to Continue</p>
     </div>
     <div class="admin-login-white-bg text-start">
         <?php if ($messages): ?><?php print $messages; ?> <?php endif; ?>

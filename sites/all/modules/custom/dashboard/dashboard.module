@@ -102,9 +102,12 @@ function dashboard_content() {
           // }
           //end 15-07-2025
         }else{
-          if($resulthrms->flag =='new' || $resulthrms->flag =='pending'){
+          // if($resulthrms->flag =='new' || $resulthrms->flag =='pending'){
+          if($resulthrms->flag =='new' || $resulthrms->flag =='pending' || $resulthrms->flag =='reject'){ // reject condition is added by Moumita on 08-07-2026
             drupal_set_message('Please wait for the departmental approval.');
             drupal_goto('user-tagging');
+          }else{
+            // drupal_goto('user-tagging'); off by Moumita on 07-04-2026
           }
         }
       }
@@ -128,7 +131,8 @@ function dashboard_content() {
 			
 		$result = $query->execute();
 		$data = $result->fetchObject();
-    // print_r($data);die;
+
+    
     $output['user_status'] = isset($data->status) ? $data->status : '';
     $output['all-application-data'] = all_application_details_fetch($uid); // Done by Subham 24-12-2024
 
@@ -143,10 +147,32 @@ function dashboard_content() {
     $query1->addField('hpf', 'short_code');
     $query1->addField('hpf', 'online_application_id');
     $query1->addField('hfo', 'allotment_no');
+    $query1->addField('hfo', 'flat_id');
     $query1->orderBy('hpf.online_application_id', 'DESC');  // Order by online_application_id descending
     $query1->range(0, 1);  // Fetch only the first result (latest)
 
+    // echo '<pre>'.$uid; print_r($query1->execute()); die;
+
     $output['fetch_current_status'] = $query1->execute()->fetchObject();
+
+    // echo '<pre>'; print_r($output['fetch_current_status']); die;
+
+    // fetch rhe div subdiv code
+    if($output['fetch_current_status']->flat_id !=''){
+      $query_rhe_info = "select he.estate_name, ud.full_name , ud.mobile_no , ud.office_phone_no , u.mail ,u.name
+                        from housing_flat hf
+                        inner join housing_estate he on he.estate_id = hf.estate_id 
+                        inner join users_details ud on ud.subdiv_id = he.subdiv_id 
+                        inner join users u on u.uid = ud.uid 
+                        where hf.flat_id = ".$output['fetch_current_status']->flat_id;
+      $result_rhe_info = db_query($query_rhe_info);
+      $output['rhe_info'] = $result_rhe_info->fetchObject();
+    }else{
+      $output['rhe_info'] = '';
+    }
+    
+
+    // echo '<pre>'; print_r($output['rhe_info']); die;
 
     $query2 = db_select('housing_process_flow', 'hpf');
     $query2->innerJoin('housing_online_application', 'hoa', 'hoa.online_application_id = hpf.online_application_id');
@@ -156,14 +182,23 @@ function dashboard_content() {
     $query2->condition('haod.is_active', '1','=');
     $query2->condition('haod.uid', $uid,'=');
    
-    $query2->addField('hpf', 'short_code');
+    $query2->Fields('hpf', array('short_code','created_at'));  //updated by dg 06-03-2026
     $query2->addField('hpf', 'online_application_id');
 
     $output['fetch_license_status'] = $query2->execute()->fetchObject();
 
-
+    /* Added to fetch ddo code dt.11-02-2026 */
+    $query = db_select('housing_applicant_official_detail', 'haod');
+    $query->innerJoin('housing_ddo', 'hd', 'haod.ddo_id = hd.ddo_id');
+    $query->condition('haod.uid', $uid, '=');
+    $query->condition('haod.is_active', '1', '=');
+    $query->fields('hd', array('ddo_designation', 'ddo_code'));
+    $result = $query->execute();
+    $data = $result->fetchObject();
+    $output['ddo_code'] = isset($data->ddo_code) ? $data->ddo_code : '';
+    /* End */
 		
-    // print_r($output['fetch_license_status']);die;
+    // print_r($output['fetch_license_status']);
     // print_r($output);die;
     ////end////
 
@@ -244,6 +279,12 @@ function dashboard_content() {
       $output['special-recommendation-list-data'] = fetch_special_recommendation_list_data()->rowCount();
     }
     ////end////
+  }else{
+    $output['user_info']['applicantName'] = $user->name;
+    $output['user_info']['mobileNo'] = 'N/A';
+    $output['user_info']['applicantDesignation'] = 'Data Entry Operator';
+    $output['user_info']['email'] = $user->mail;
+    $output['user_info']['officeName'] = 'Housing Department';
   }
   // print_r($output['all-exsting-occupant']);die;
   return theme('custom_dashboard_template', array('output' => $output));
@@ -296,13 +337,16 @@ function all_application_details_fetch($uid = ''){
   $query->innerJoin('housing_applicant', 'ha', 'ha.housing_applicant_id = haod.housing_applicant_id');
   $query->innerJoin('housing_online_application', 'hoa', 'hoa.applicant_official_detail_id = haod.applicant_official_detail_id');
   $query->innerJoin('housing_allotment_status_master', 'hasm', 'hasm.short_code = hoa.status');
+  $query->leftjoin('housing_new_allotment_application', 'hnaa', 'hnaa.online_application_id = hoa.online_application_id'  ); // added by Moumita on 19-11-2025
+  $query->fields('hnaa', array('extra_doc','extra_doc_path','allotment_category')); // added by Moumita on 19-11-2025
   $query->condition('haod.uid', $uid, '=');
-  $query->fields('hoa', array('application_no','date_of_application','online_application_id'));  //add online_application_id by dg 21-07-2025
+  $query->fields('hoa', array('application_no','date_of_application','online_application_id','status'));  //add online_application_id by dg 21-07-2025 modified by Moumita 13-02-2026
   $query->addField('haod','applicant_designation');
   $query->addField('ha','applicant_name');
-  $query->addField('hasm', 'status_description');
-  $query->orderBy('hoa.status', 'ASC');
+  $query->Fields('hasm', array('status_id','status_description','short_code','applicant_show_status'));  //updated by dg 26-02-2026
+  $query->orderBy('hoa.online_application_id', 'DESC'); // modified by Moumita 13-02-2026
   $results = $query->execute()->fetchAll();
+  // echo '<pre>'.$uid ; echo $query; print_r($results); die;
   return $results;
 }
 

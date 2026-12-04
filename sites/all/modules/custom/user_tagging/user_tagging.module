@@ -35,9 +35,9 @@ function user_tagging_menu() {
     'access arguments' => array('administer_user_tagging'),
 	);
 
-
-  $items['tagged-user-list'] = array(
-    'title' => 'Form For User Tagging',
+  $items['tagged-user-list/%'] = array(
+    'title callback' => 'tagged_user_list_title',
+    'title arguments' => array(1),
     'page callback' => 'tagged_user_list',
     'page arguments' => array(1),
     'file' => 'flat_wise_user_info.inc',
@@ -134,7 +134,7 @@ function fetch_flat_no($rhe_name = '', $flat_type = '', $block_name = '', $floor
         $query->condition('hf.block_id', $block_name, '=');
         $query->condition('hf.floor', $floor_no, '=');
         if($flat_status == 1) {
-            $query->condition('hf.flat_status_id', 1, '='); // Only active flats
+            $query->condition('hf.flat_status_id', 1, '='); // Only active flats ready to allot flat
         } 
     
         $query->orderBy('flat_id', 'ASC');
@@ -187,4 +187,18 @@ function element_validate_dob_before_license_issue($element, &$form_state) {
       form_set_error('dob', t('Please enter valid dates in dd/mm/yyyy format.'));
     }
   }
+}
+
+function tagged_user_list_title($status = '') {
+  $status = decrypt_url($status);
+  if($status == 'new') { 
+    return 'Requested Users List';
+  } else if($status == 'pending') {
+    return 'Pending Users List';
+  } else if($status == 'reject') {
+    return 'Rejected Users List';
+  }else {
+    return 'Tagged Users List';
+  }
+
 }

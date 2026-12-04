@@ -21,7 +21,7 @@ if($status == 'applied' && $output['application_type'] == 'new-apply'){
 }else if($status == 'applied' && $output['application_type'] == 'cs'){
 	drupal_set_title('CS Application List');
 }
-else if($status == 'ddo_verified_1'||$status == 'ddo_verified_2'||$status=='housing_sup_approved_1'||$status=='housing_official_approved'||$status=='housing_sup_approved_2'||$status=='housingapprover_approved_1' ||$status=='housingapprover_approved_2'){
+else if($status == 'ddo_verified_1' || $status == 'ddo_verified_2' || $status =='housing_sup_approved_1' || $status == 'housing_official_approved' || $status == 'housing_sup_approved_2' || $status == 'housingapprover_approved_1' || $status== 'housingapprover_approved_2'){
 	if($output['application_type'] == 'new-apply'){
 		drupal_set_title('Verified Application List for New Application');
 	}else if($output['application_type'] == 'vs'){
@@ -31,7 +31,7 @@ else if($status == 'ddo_verified_1'||$status == 'ddo_verified_2'||$status=='hous
 	}
 	
 }
-else if($status == 'ddo_rejected_1'||$status == 'ddo_rejected_2'||$status=='housing_sup_reject_1'||$status=='housing_official_rejected'||$status=='housing_sup_reject_2'||$status=='housingapprover_reject1'||$status=='housingapprover_reject2'){
+else if($status == 'ddo_rejected_1' || $status == 'ddo_rejected_2' || $status == 'housing_sup_reject_1' || $status == 'housing_official_rejected' || $status == 'housing_sup_reject_2' || $status == 'housing_approver_reject_1' || $status == 'housing_approver_reject_2'){ // code changed by Moumita on 14-08-2026
 	drupal_set_title('Rejected Application List');
 }
 
@@ -53,7 +53,7 @@ if($user_role == 11 && $status == 'applied'){
 }else if($user_role == 13 && $status == 'housing_sup_approved_1'){    //added by debaleena 04-09-2024
 	$new_status = 'housing_sup_approved_1';
 	$next_status_app = 'housingapprover_approved_1';
-	$next_status_rej = 'housingapprover_reject1';
+	$next_status_rej = 'housing_approver_reject_1';
 
 }else if($user_role == 10 && $status == 'ddo_verified_2'){
 	$new_status = 'ddo_verified_2';
@@ -68,7 +68,7 @@ if($user_role == 11 && $status == 'applied'){
 }else if($user_role == 13 && $status == 'housing_sup_approved_2'){    //added by debaleena 12-09-2024
 	$new_status = 'housing_sup_approved_2';
 	$next_status_app = 'housingapprover_approved_2';
-	$next_status_rej = 'housingapprover_reject2';
+	$next_status_rej = 'housing_approver_reject_2';
 
 }
 //$a = encrypt_url($next_status_app); 
@@ -124,7 +124,9 @@ if($user_role == 11 && $status == 'applied'){
 			<?php
 				// $enc= encrypt_url($next_status_rej); 
 				// $dec= decrypt_url($enc);
-				//print(encrypt_url($next_status_rej));//print($dec);die;
+				// print($next_status_rej);
+				// print($dec);die;
+				// print($next_status_rej);die;
 			?>
 			<a href="<?= $base_root.$base_path.'view_application/'.encrypt_url($next_status_rej).'/'.encrypt_url($url).'/'.'reject-list' ?>" class="badge rounded-pill text-bg-success">View Details</a>
 			<img src="<?= $base_root.$base_path ?>sites/all/themes/housingtheme/images/allotment-icon.png" class="position-absolute end-0 counter-box-icon top-0" />

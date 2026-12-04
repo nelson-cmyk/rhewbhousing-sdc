@@ -98,7 +98,7 @@
 			$form['allotment_process_type'] = array(
 				'#title' => t('Allotment Process Type'),
 				'#type' => 'select',
-				'#options' => array('' => 'Select Allotment Process Type', 'NAL' => 'New Allotment', 'VSAL' => 'Floor Shifting', 'CSAL' => 'Category Shifting'),
+				'#options' => array('' => 'Select Allotment Process Type', 'NAL' => 'New Allotment', 'VSAL' => 'Floor Shifting', 'CSAL' => 'Category Shifting','MSR' => 'Manual Special Recomandation'),// added by Moumita on 06-08-2025
 				'#required' => TRUE,
 				//'#attributes' => array('class' => array('dropdown3')),//sd 24-06-2024 turned off
 				'#ajax' => array(
@@ -125,6 +125,12 @@
 			'#prefix' => '<div id="submit_hold_allotteelist"  class="col-md-4 text-end">',
 			'#suffix' => '</div></div>',
   		);
+
+		$form['allottee_deleted_info'] = array(
+			'#type' => 'markup',
+			'#markup' => '<div id="allottee_deleted_info"  class="col-md-4 text-end"></div>',				
+		);
+
 		$form['allottee_info'] = array(
 			'#prefix' => '<div id="allottee_info">',
 			'#suffix' => '</div>',
@@ -134,7 +140,20 @@
 		if($allotment_process_date != '' && $allotment_process_no != '' && $allotment_process_type != '') {
 			$result = fetch_all_allottee_details_for_approve($allotment_process_date, $allotment_process_no, $allotment_process_type);
 			
-			//$header = array(); //sd 24-06-2024 turned off
+			// echo $allotment_process_no.$allotment_process_type;die;
+			if($allotment_process_type == 'MSR'){
+				$allotment_process = 'MANUAL';
+			}else{
+				$allotment_process = 'ALOT';
+			}
+			// get allotment process status
+
+			$query = db_select('housing_allotment_process','hap');
+			$query->addField('hap', 'allotment_status');
+			$query->condition('hap.allotment_process_no', $allotment_process_no, '=');
+			$query->condition('hap.allotment_process_type', $allotment_process, '=');
+			$result_1 = $query->execute();
+			$process_data = $result_1->fetchObject();
 			
 			if($allotment_process_type == 'NAL') {
 				$header = array(
@@ -144,6 +163,7 @@
 					'flat_allotted' => array('data' => 'Flat Allotted'),
 					'floor' => array('data' => 'Floor'),
 					'rhe_name' => array('data' => 'Name of R.H.E.'),
+					'block_name' => array('data' => 'Name of Block'),  // added by dg on 14-11-2025
 					'dor' => array('data' => 'Date of Retirement'),
 					'remarks' => array('data' => 'Remarks'),
 					'status' => array('data' => 'Status'),
@@ -156,8 +176,23 @@
 					'flat_allotted' => array('data' => 'Allotted Flat No.'),
 					'flat_type' => array('data' => 'Type of Flat'),
 					'floor' => array('data' => 'Floor'),
+					'block_name' => array('data' => 'Name of Block'),  // added by dg on 14-11-2025
 					'from_flat_no' => array('data' => 'From Flat No.'),
 					'to_flat_no' => array('data' => 'To Flat No.'),
+					'remarks' => array('data' => 'Remarks'),
+					'status' => array('data' => 'Status'),
+				);
+			}else if($allotment_process_type == 'MSR') { // added by dg on 14-11-2025
+				// For Manual Allotment
+				$header = array(
+					'sl_no' => array('data' => 'Sl. No.'),
+					'name_desig' => array('data' => 'Name and Designation'),
+					'app_no_posting_doa' => array('data' => '1. Application No.<br>2. Place of Posting<br>3. Date of Application'),
+					'flat_allotted' => array('data' => 'Flat Allotted'),
+					'floor' => array('data' => 'Floor'),
+					'rhe_name' => array('data' => 'Name of R.H.E.'),
+					'block_name' => array('data' => 'Name of Block'),
+					'dor' => array('data' => 'Date of Retirement'),
 					'remarks' => array('data' => 'Remarks'),
 					'status' => array('data' => 'Status'),
 				);
@@ -177,8 +212,10 @@
 					'onclick' => $onclick,
 					'class' => array('btn', 'bg-success', 'btn-sm', 'px-5', 'rounded-pill', 'text-white', 'mb-4', 'fw-bolder', 'w-100'),
 				),
-				'#prefix' => '<div class="col-md-4"><div id="submit_approve_allotteelist">',
-				'#suffix' => '</div></div>',
+				// '#prefix' => '<div class="col-md-4"><div id="submit_approve_allotteelist">',
+				// '#suffix' => '</div></div>',
+				'#prefix' => '<div id="submit_approve_allotteelist" class="col-md-4 text-start" >',
+				'#suffix' => '</div>',
 				);
 
 				// Reject Button - Center
@@ -190,8 +227,10 @@
 					'class' => array('btn', 'bg-danger', 'btn-sm', 'px-5', 'rounded-pill', 'text-white', 'mb-4', 'fw-bolder', 'w-100'),
 				),
 				'#submit' => array('allottee_list_reject'),
-				'#prefix' => '<div class="col-md-4"><div id="submit_reject_allotteelist">',
-				'#suffix' => '</div></div>',
+				// '#prefix' => '<div class="col-md-4"><div id="submit_reject_allotteelist">',
+				// '#suffix' => '</div></div>',
+				'#prefix' => '<div id="submit_reject_allotteelist"  class="col-md-4 text-center">',
+				'#suffix' => '</div>',
 				);
 
 				// Hold Button - Right
@@ -203,15 +242,66 @@
 					'class' => array('btn', 'bg-warning', 'btn-sm', 'px-5', 'rounded-pill', 'text-white', 'mb-4', 'fw-bolder', 'w-100'),
 				),
 				'#submit' => array('allottee_list_hold'),
-				'#prefix' => '<div class="col-md-4"><div id="submit_hold_allotteelist">',
-				'#suffix' => '</div></div>', // Closes the .row div
+				// '#prefix' => '<div class="col-md-4"><div id="submit_hold_allotteelist">',
+				// '#suffix' => '</div></div>', // Closes the .row div
+				'#prefix' => '<div id="submit_hold_allotteelist"  class="col-md-4 text-end">',
+				'#suffix' => '</div></div>',
 				);
 
+				if(!empty($process_data)){
+					
+					if($process_data->allotment_status =='partial_deleted'){
+						$delete_link = l(
+							t('Click to View Partially Deleted Allottee Information'), 
+							'allotment-deleted-info/'.encrypt_url($allotment_process_no).'/'.encrypt_url($allotment_process),
+							array('attributes' => array('class' => array('btn', 'bg-info', 'btn-sm', 'px-5', 'rounded-pill', 'text-white', 'mb-4', 'fw-bolder', 'w-100')))
+						);
+
+						$form['allottee_deleted_info'] = array(
+							'#type' => 'markup',
+							'#markup' => '<div id="allottee_deleted_info"  class="col-md-4 text-end">'.$delete_link.'</div>',				
+						);
+					}
+					// else if($process_data->allotment_status =='full_deleted'){
+					// 	$delete_link = l(
+					// 		t('Click to View Fully Deleted Allottee Information'), 
+					// 		'allotment-deleted-info', 
+					// 		array('attributes' => array('class' => array('btn', 'bg-info', 'btn-sm', 'px-5', 'rounded-pill', 'text-white', 'mb-4', 'fw-bolder', 'w-100')))
+					// 	);
+
+					// 	$form['allottee_deleted_info'] = array(
+					// 		'#type' => 'markup',
+					// 		'#markup' => '<div id="allottee_deleted_info"  class="col-md-4 text-end">'.$delete_link.'</div>',				
+					// 	);
+					// }
+					else{
+						$form['allottee_deleted_info'] = array(
+							'#type' => 'markup',
+							'#markup' => '<div id="allottee_deleted_info" class="col-md-4 text-end"></div>',				
+						);
+					}
+				}
+				// added on 25-02-2026 by Moumita
+
+			}else{
+				// added on 25-02-2026 by Moumita
+				if($allotment_process_date != '' && $allotment_process_no != '' && $allotment_process_type != '' && $process_data->allotment_status =='full_deleted'){
+					$delete_link = l(
+						t('Click to View Fully Deleted Allottee Information'), 
+						'allotment-deleted-info/'.encrypt_url($allotment_process_no).'/'.encrypt_url($allotment_process),
+						array('attributes' => array('class' => array('btn', 'bg-info', 'btn-sm', 'px-5', 'rounded-pill', 'text-white', 'mb-4', 'fw-bolder', 'w-100')))
+					);
+
+					$form['allottee_deleted_info'] = array(
+						'#type' => 'markup',
+						'#markup' => '<div id="allottee_deleted_info"  class="col-md-4 text-end">'.$delete_link.'</div>',				
+					);
+				}
 			}
 			
 			$options = array();
 			
-			foreach($result as $record) {
+			foreach($result->fetchAll() as $record) {
 				
 				/*if(trim($record->floor) == 'F') {
 					$floor = '1st';	
@@ -251,6 +341,7 @@
 						'flat_allotted' => $record->flat_no,
 						'floor' => $floor,
 						'rhe_name' => $record->estate_name,
+						'block_name' => $record->block_name,  //added by dg 14-11-2025
 						'dor' => implode('/', array_reverse(explode('-', $record->date_of_retirement))),
 						'remarks' => $remarks,
 						'status' => $record->status_description,  //added dg 23-05-2025
@@ -272,12 +363,28 @@
 						'flat_allotted' => $record->flat_no,
 						'flat_type' => $record->flat_type,
 						'floor' => $floor,
+						'block_name' => $record->block_name,  //added by dg 14-11-2025
 						'from_flat_no' => $occupied_flat,
 						'to_flat_no' => $record->flat_no,
 						'remarks' => $remarks,
 						'status' => $record->status_description,  //added dg 23-05-2025
 					);	
 					
+				} else if($allotment_process_type == 'MSR'){ // added by dg on 14-11-2025
+					$remarks = $allowed_for_fs;
+					
+					$options[$record->online_application_id] = array(
+						'sl_no' => $i,
+						'name_desig' => $record->applicant_name.'<br>'.$record->applicant_designation,
+						'app_no_posting_doa' => '1. '.$record->application_no.'<br>'.'2. '.$record->applicant_posting_place.'<br>'.'3. '.implode('/', array_reverse(explode('-', $record->date_of_application))),
+						'flat_allotted' => $record->flat_no,
+						'floor' => $floor,
+						'rhe_name' => $record->estate_name,
+						'block_name' => $record->block_name,  //added by dg 14-11-2025
+						'dor' => implode('/', array_reverse(explode('-', $record->date_of_retirement))),
+						'remarks' => $remarks,
+						'status' => $record->status_description,  //added dg 23-05-2025
+					);
 				}
 				
 				$i++;
@@ -356,12 +463,37 @@
 				$query_sendmail = db_select('users', 'u');
 				$query_sendmail->innerJoin('housing_applicant_official_detail', 'haod', 'u.uid = haod.uid');
 				$query_sendmail->innerJoin('housing_online_application', 'hoa', 'haod.applicant_official_detail_id = hoa.applicant_official_detail_id');
+				$query_sendmail->innerJoin('housing_applicant', 'ha', 'ha.housing_applicant_id = haod.housing_applicant_id');
 				$query_sendmail->fields('u', array('mail'));
+				$query_sendmail->addField('ha', 'applicant_name');
+				$query_sendmail->addField('ha', 'mobile_no');
 				$query_sendmail->condition('hoa.online_application_id', $allottee_app_id, '=');
 				$result_sendmail = $query_sendmail->execute();
 				$data_sendmail = $result_sendmail->fetchObject();
 				
 				$receiver_email_arr[] = $data_sendmail->mail;
+
+				$to = $data_sendmail->mail;
+				$name = 'RHE';
+
+				//code for email send to approved allottee
+				$receiver_email_list[] = $receiver_email_arr;
+				$subject = 'Offer of Allotment';
+				$message = '<html><body>Dear Applicant '.$data_sendmail->applicant_name.',<br><br>		
+				Dear Applicant, your application for RHE has been approved and a flat has been allotted to you. Kindly visit the portal to view allotment details and complete further necessary formalities. -Dept. of Housing, GoWB
+				<br><br>			
+				Regards,<br>
+				Housing Department<br>
+				Government of West Bengal
+				</html></body>';
+				
+				custom_mail_function($to, $subject, $message, $name);
+
+				$dest = $data_sendmail->mobile_no;
+				$sms_message = 'Dear '.$data_sendmail->applicant_name.', your application for RHE has been approved and a flat has been allotted to you. Kindly visit the portal to view allotment details and complete further necessary formalities. -Dept. of Housing, GoWB';
+				$template_id = '1107175508647688715';
+
+				custom_sms_function($dest, $sms_message, $template_id);
 			}
 		}
 		
@@ -381,80 +513,119 @@
 		drupal_set_message(t('Allotment of Allottees are Approved.'));
 		
 	}
-	
+	//updated allottee_list_reject by dg 24-02-2026
 	function allottee_list_reject($form, &$form_state) {
-		//$form_state['rebuild'] = TRUE;
-		// echo "lll";die;
+		global $user;
+		
 		$all_allottee = $form_state['values']['allottee_info'];
-		// /print_r($all_allottee);die;
+
+		$total_allottee_count = count($all_allottee);
+		$non_zero = array_filter($all_allottee);
+		$deleted_id_count = count($non_zero);
+
 		foreach($all_allottee as $allottee_app_id => $selected_allottee) {
 			if($selected_allottee != 0) {
-				
-				db_update('housing_online_application')
-				->fields(array(
-					//'status' => 'allotted_rejected',// turned off sd 10-09-2024
-					'status' => 'housing_official_reject',//added sd 10-09-2024
-					)
-				)
-				->condition('online_application_id', $allottee_app_id, '=')
-				->execute();
-				
-				db_update('housing_flat_occupant')
-				->fields(array(
-					// 'accept_reject_status' => 'Cancel',// turned off sd 10-09-2024
-					//'accept_reject_status' => 'housing_official_reject',//added sd 10-09-2024
-					'allotment_approve_or_reject_date' => date('Y-m-d'),
-					)
-				)
-				->condition('online_application_id', $allottee_app_id, '=')
-				->execute();
-				
-				$status_id = get_status_id('housing_official_reject');  //added by dg 16-12-2024
-
-
-				//added sd 10-09-2024
-				global $user;
-				$process_flow_arr = array(
-					'online_application_id' => $allottee_app_id,
-					'status_id' => $status_id, // status_id of housing_official_reject
-					'created_at' => date('Y-m-d H:i:s'),
-					'uid' => $user->uid,
-					'short_code' =>'housing_official_reject'
-				);
-				db_insert('housing_process_flow')->fields($process_flow_arr)->execute();
-
-				//end
-				
-				
+								
 
 				$query = db_select('housing_applicant_official_detail','haod');
 				$query->innerjoin('housing_online_application ', 'hoa', 'hoa.applicant_official_detail_id = haod.applicant_official_detail_id');
 				$query->leftjoin('housing_flat_occupant ', 'hfo', 'hfo.online_application_id = hoa.online_application_id');
-				$query->addField('haod', 'applicant_official_detail_id');
-				$query->addField('hfo', 'flat_id');
+				$query->innerjoin('housing_allotment_process ', 'hop', 'hop.allotment_process_no = hfo.allotment_process_no');
+				$query->Fields('haod', array('applicant_official_detail_id','hrms_id'));
+				$query->Fields('hfo', array('flat_id','allotment_no'));
+				$query->Fields('hoa', array('application_no','is_backlog_applicant','computer_serial_no','physical_application_no','online_application_id','created_datetime','date_of_verified'));
+				$query->Fields('hop', array('allotment_process_no','allotment_date','allotment_process_type','allotment_flat_type','allotment_process_id'));
 				$query->condition('hoa.online_application_id', $allottee_app_id, '=');
 				$result = $query->execute();
 				$data = $result->fetchObject();
-				// print_r($data);die;
-				db_update('housing_applicant_official_detail')
-					->fields(array(
-						'is_active' => 0,
-						)
-					)
-				->condition('applicant_official_detail_id',$data->applicant_official_detail_id, '=')
-				->execute();
+				// echo "<pre>";print_r($data);die;
+				$allotment_process_id = $data->allotment_process_id;
+				
+				$parts = explode('-', $data->application_no);
+				$application_no_type = $parts[0];
+				if($application_no_type == 'PA' || $data->is_backlog_applicant == 1){
+					$date_of_approver_approved = $data->created_datetime;
+					$fields = array(
+					    'status' => 'housingapprover_approved_1',
+						'date_of_verified' => $date_of_approver_approved,
+						'created_datetime' => $date_of_approver_approved
+					);
+				}else if($application_no_type == 'NA' || $application_no_type == 'VS' || $application_no_type == 'CS'){
+					$date_of_approver_approved = $data->date_of_verified;
+					// get approver_approve date
+					
+					$query1 = db_select('housing_process_flow','hpf')
+						->Fields('hpf',array('created_at','status_id','short_code'))
+						->condition('hpf.online_application_id',$allottee_app_id)
+						->condition('hpf.short_code','housingapprover_approved_1','=')
+						->execute();
+
+					$result1 = $query1->fetchObject();
+
+					$fields = array(
+					    'status' => 'housingapprover_approved_1',
+						'date_of_verified' => $result1->created_at,
+					);
+				 }
+				// echo '<pre>'; print_r($fields); die;
+
+				db_update('housing_online_application')
+				    ->fields($fields)
+				    ->condition('online_application_id', $allottee_app_id)
+				    ->execute();
+
+				db_delete('housing_process_flow')
+				  ->condition('online_application_id', $allottee_app_id, '=')
+				  ->condition('short_code', 'allotted', '=')
+				  ->execute();
 				
 				db_update('housing_flat')
-				->fields(array(
-					'flat_status_id' => 1,
-					)
-				)
-				->condition('flat_id', $data->flat_id, '=')
-				->execute();
+					->fields(array('flat_status_id' => 1,))
+					->condition('flat_id', $data->flat_id, '=')
+					->execute();
+
+				db_delete('housing_flat_occupant')
+				  ->condition('online_application_id', $allottee_app_id, '=')
+				  ->execute();
+
+				$data_for_log = array(
+					'online_application_id' => $allottee_app_id,
+					'status' => 'allotted',
+					'application_no' => $data->application_no,
+					'is_backlog_applicant' => $data->is_backlog_applicant,
+					'computer_serial_no' => $data->computer_serial_no,
+					'physical_application_no' => $data->physical_application_no,
+					'hrms_id' => $data->hrms_id,
+					'done_by_uid' => $user->uid,
+					'allotment_process_no' => $data->allotment_process_no,
+					'allotment_process_type' => $data->allotment_process_type,
+					'allotment_date' => $data->allotment_date,
+					'allotment_flat_type' => $data->allotment_flat_type,
+					'allotted_flat_id' => $data->flat_id,
+					'allotment_no' => $data->allotment_no,
+					'created_at' => date('Y-m-d H:i:s'),
+					'updated_at' => date('Y-m-d H:i:s')
+				);
+
+				db_insert('housing_allotment_rejection_log')->fields($data_for_log)->execute();
 				
 			}
 		}
-		// drupal_set_message(t('Occupants are successfully rejected.')); //10-09-2024
+		// update housing_allotment_process table
+
+		if($total_allottee_count == $deleted_id_count){
+			$allotment_status = 'full_deleted';
+		}else if($total_allottee_count > $deleted_id_count){
+			$allotment_status = 'partial_deleted';
+		}else{
+			$allotment_status = '';
+		}
+
+		db_update('housing_allotment_process')
+		->fields(array('allottment_status' => $allotment_status))
+		->condition('allotment_process_id', $allotment_process_id)
+		->execute();
+
 		drupal_set_message(t('Allotments are Cancelled.'));
 	}
 
@@ -505,6 +676,9 @@
 		$commands[] = ajax_command_replace("#submit_reject_allotteelist", drupal_render($form['submit_reject']));
 		$commands[] = ajax_command_replace("#submit_hold_allotteelist", drupal_render($form['submit_hold']));  //added by dg 12-06-2025
 		$commands[] = ajax_command_replace("#allottee_info", drupal_render($form['allottee_info']));
+
+		$commands[] = ajax_command_replace("#allottee_deleted_info", drupal_render($form['allottee_deleted_info'])); // added on 25-02-2026 by Moumita
+
 		return array('#type' => 'ajax', '#commands' => $commands);
  
 	}
@@ -515,6 +689,9 @@
 		$commands[] = ajax_command_replace("#submit_reject_allotteelist", drupal_render($form['submit_reject']));
 		$commands[] = ajax_command_replace("#submit_hold_allotteelist", drupal_render($form['submit_hold']));  //added by dg 12-06-2025
 		$commands[] = ajax_command_replace("#allottee_info", drupal_render($form['allottee_info']));
+
+		$commands[] = ajax_command_replace("#allottee_deleted_info", drupal_render($form['allottee_deleted_info'])); // added on 25-02-2026 by Moumita
+
 		return array('#type' => 'ajax', '#commands' => $commands);
  
 	}
@@ -525,6 +702,9 @@
 		$commands[] = ajax_command_replace("#submit_reject_allotteelist", drupal_render($form['submit_reject']));
 		$commands[] = ajax_command_replace("#submit_hold_allotteelist", drupal_render($form['submit_hold']));  //added by dg 12-06-2025
 		$commands[] = ajax_command_replace("#allottee_info", drupal_render($form['allottee_info']));
+
+		$commands[] = ajax_command_replace("#allottee_deleted_info", drupal_render($form['allottee_deleted_info'])); // added on 25-02-2026 by Moumita
+		
 		return array('#type' => 'ajax', '#commands' => $commands);
   
 	}

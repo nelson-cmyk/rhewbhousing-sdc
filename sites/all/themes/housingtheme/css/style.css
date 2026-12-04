@@ -1,4 +1,4 @@
-body {
+absolutebody {
   font-weight: 500;
   font-style: normal;
   font-family: "Inter", sans-serif;
@@ -478,3 +478,65 @@ footer a:hover {
   opacity: 1 !important;
 }
 
+/* Added on 23-03-2026 */
+.header-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+}
+
+.header-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Notification bar */
+.marquee {
+  width: 96%;
+  /* max-width: 97rem; */
+  overflow: hidden;
+  padding: 10px 8px;
+  font-size: 13px;
+  border-radius: 6px;
+  position: absolute;
+  background: #f8d7da;   /* light red background */
+  color: #e21e2e;        /* dark red text */
+}
+
+/* Scrolling text */
+.marquee-content {
+  display: inline-block;
+  white-space: nowrap;
+  animation: scroll-left 30s linear infinite;
+  font-size: 18px;
+}
+
+/* Animation */
+@keyframes scroll-left {
+  0% {
+    transform: translateX(100%);
+  }
+  100% {
+    transform: translateX(-100%);
+  }
+}
+
+/* Optional: pause on hover */
+.marquee:hover .marquee-content {
+  animation-play-state: paused;
+}
+
+.dropdown {
+  white-space: nowrap;
+}

@@ -33,7 +33,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             'cs' => $checksum, // Send IV so the recipient can decrypt
         );
 
-        $payloadJson = json_encode($payload);   print($payloadJson); die;
+        $payloadJson = json_encode($payload);   //print($payloadJson); die;
         
         $curl = curl_init();
 

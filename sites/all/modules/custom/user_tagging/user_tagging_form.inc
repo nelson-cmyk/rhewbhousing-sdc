@@ -6,6 +6,7 @@ function user_tagging_form($form, &$form_state) {
     // data fetch from hrms log table as read only mode
     $query = db_select('housing_hrms_applicant_login_log','hlog')->fields('hlog',array('json_decrypted_data'))->condition('hrms_id',$user->name)->execute();
     $result = $query->fetchObject(); 
+    if(!empty($result))
     $data = json_decode($result->json_decrypted_data); 
     
     if(!empty($data)){
@@ -20,7 +21,7 @@ function user_tagging_form($form, &$form_state) {
         '#prefix' => '<div class="row">',
         '#suffix' => '</div>',
     );
-						
+                        
     $form['personal_info']['applicant_name'] = array(
         '#title' => t('Applicant\'s Name'),
         '#type' => 'textfield',
@@ -51,6 +52,7 @@ function user_tagging_form($form, &$form_state) {
         '#element_validate' => array('element_validate_email'),
         '#attributes' => array('oninput'=>"this.value=this.value.toLowerCase()", 'class'=>array('form-control')),
         '#default_value' => '',
+        '#required' => TRUE,
     );
 
     /*$form['personal_info']['identification_no'] = array(                 // Turned off 24-07-2025 by Subham
@@ -63,14 +65,14 @@ function user_tagging_form($form, &$form_state) {
     );*/
     /*
     $form['personal_info']['dob'] = array(
-		'#title' => t('Date of Birth'),
-		'#type' => 'textfield',
-		'#attributes' => array('id' => 'edit-date-of-birth', 'class'=>array('form-control')),
-		'#required' => TRUE,
-		'#prefix' => '<div class="col-md-4"><div class="form-floating">',
-		'#suffix' => '</div></div>',
-		'#element_validate' => array('element_validate_date', 'element_validate_dob_before_license_issue')
-	);*/
+        '#title' => t('Date of Birth'),
+        '#type' => 'textfield',
+        '#attributes' => array('id' => 'edit-date-of-birth', 'class'=>array('form-control')),
+        '#required' => TRUE,
+        '#prefix' => '<div class="col-md-4"><div class="form-floating">',
+        '#suffix' => '</div></div>',
+        '#element_validate' => array('element_validate_date', 'element_validate_dob_before_license_issue')
+    );*/
 
     $form['personal_info']['license_no'] = array(
         '#title' => t('Licence No.'),
@@ -82,23 +84,80 @@ function user_tagging_form($form, &$form_state) {
     );
 
     $form['personal_info']['license_issue_date'] = array(
-		'#title' => t('License Issue Date'),
-		'#type' => 'textfield',
-		'#attributes' => array('id' => 'edit-issue-date', 'class'=>array('form-control')),
-		'#required' => TRUE,
-		'#prefix' => '<div class="col-md-4"><div class="form-floating">',
-		'#suffix' => '</div></div>',
-		'#element_validate' => array('element_validate_date')
-	);
+        '#title' => t('License Issue Date'),
+        '#type' => 'textfield',
+        '#attributes' => array('id' => 'edit-issue-date', 'class'=>array('form-control')),
+        '#required' => TRUE,
+        '#prefix' => '<div class="col-md-4"><div class="form-floating">',
+        '#suffix' => '</div></div>',
+        '#element_validate' => array('element_validate_date')
+    );
 
     $form['personal_info']['license_expiry_date'] = array(
-		'#title' => t('License Expiry Date'),
-		'#type' => 'textfield',
-		'#attributes' => array('id' => 'edit-expiry-date', 'class'=>array('form-control')),
-		'#prefix' => '<div class="col-md-4"><div class="form-floating">',
-		'#suffix' => '</div></div>',
-		'#element_validate' => array('element_validate_date', 'element_validate_expiry_date')
-	);
+        '#title' => t('License Expiry Date'),
+        '#type' => 'textfield',
+        '#attributes' => array('id' => 'edit-expiry-date', 'class'=>array('form-control')),
+        '#prefix' => '<div class="col-md-4"><div class="form-floating">',
+        '#suffix' => '</div></div>',
+        '#element_validate' => array('element_validate_date', 'element_validate_expiry_date')
+    );
+
+    $form['personal_info']['physical_application_vs_cs'] = array(
+      '#type' => 'radios',
+      '#title' => t('Select "Yes" if you have previously submitted a physical application for Vertical Shifting or Category Shifting.'),
+      '#options' => array(
+        'yes' => t('Yes'),
+        'no'  => t('No'),
+      ),
+      '#default_value' => 'no',
+      '#title_display' => 'before', // show title above radios
+      '#prefix' => '<div style="color:red; font-weight:bold;">',
+      '#suffix' => '</div>',
+      '#required' => TRUE,
+    );
+
+    $form['personal_info']['physical_application_no'] = array(   // added by dg 18-08-2025
+        '#title' => t('Physical Application No.'),
+        '#type' => 'textfield',
+        
+        '#prefix' => '<div class="col-md-4"><div class="form-floating">',
+        '#suffix' => '</div></div>',
+        '#attributes' => array(
+            'id' => 'edit-physical-application-no',
+            'class' => array('form-control'),
+        ),
+        '#states' => array(
+            'visible' => array(
+            ':input[name="physical_application_vs_cs"]' => array('value' => 'yes'),
+            ),
+            'required' => array(
+            ':input[name="physical_application_vs_cs"]' => array('value' => 'yes'),
+            ),
+        ),
+    );
+
+    $form['personal_info']['application_type'] = array(
+        '#title' => t('Application Type'),
+        '#type' => 'select',
+        '#options' => array(
+            '' => t('-Select-'),
+            'VS' => t('Floor Shifting'),
+            'CS' => t('Category Shifting'),
+        ),
+        '#prefix' => '<div class="col-md-4"><div class="form-floating">',
+        '#suffix' => '</div></div>',
+        '#attributes' => array('id' => 'edit-application-type','class' => array('form-select')),
+        '#states' => array(
+            'visible' => array(
+            ':input[name="physical_application_vs_cs"]' => array('value' => 'yes'),
+            ),
+            'required' => array(
+            ':input[name="physical_application_vs_cs"]' => array('value' => 'yes'),
+            ),
+        ),
+    );
+
+
 
     $form['flat_info'] = array(
         '#prefix' => '<div class="row">',
@@ -140,7 +199,7 @@ function user_tagging_form($form, &$form_state) {
             '#required' => TRUE,
             '#prefix' => '<div class="col-md-4" id="flat_type_replace_updated"><div class="form-floating">',
             '#suffix' => '</div></div>',
-            '#attributes' => array('class'	=> array('form-select')), 
+            '#attributes' => array('class'  => array('form-select')), 
             '#ajax' => array(
                 'event' => 'change',
                 'callback' => '_reload_rhewise_flat_info_callback',
@@ -159,7 +218,7 @@ function user_tagging_form($form, &$form_state) {
             '#required' => TRUE,
             '#prefix' => '<div class="col-md-4" id="block_name_replace_updated"><div class="form-floating">',
             '#suffix' => '</div></div>',
-            '#attributes' => array('class'	=> array('form-select')), 
+            '#attributes' => array('class'  => array('form-select')), 
             '#ajax' => array(
                 'event' => 'change',
                 'callback' => '_reload_rhewise_flat_info_callback',
@@ -183,7 +242,7 @@ function user_tagging_form($form, &$form_state) {
             '#required' => TRUE,
             '#prefix' => '<div class="col-md-4" id="floor_no_replace_updated"><div class="form-floating">',
             '#suffix' => '</div></div>',
-            '#attributes' => array('class'	=> array('form-select')), 
+            '#attributes' => array('class'  => array('form-select')), 
             '#ajax' => array(
                 'event' => 'change',
                 'callback' => '_reload_rhewise_flat_info_callback',
@@ -199,7 +258,7 @@ function user_tagging_form($form, &$form_state) {
         '#suffix' => '</div></div>',
     );
 
-    if($rhe_name != 0 && $flat_type != 0 && $block_name != 0 && $floor_no != 0) {
+    if($rhe_name != 0 && $flat_type != 0 && $block_name != 0 && !empty($floor_no)) {
        $form['flat_info']['updated_flat_no'] = array(
             '#title' => t('Flat No.'),
             '#type' => 'select',
@@ -207,7 +266,7 @@ function user_tagging_form($form, &$form_state) {
             '#required' => TRUE,
             '#prefix' => '<div class="col-md-4" id="flat_no_replace_updated"><div class="form-floating">',
             '#suffix' => '</div></div>',
-            '#attributes' => array('class'	=> array('form-select')),
+            '#attributes' => array('class'  => array('form-select')),
             '#ajax' => array(
                 'event' => 'change',
                 'callback' => '_reload_rhewise_flat_info_callback',
@@ -239,50 +298,60 @@ function user_tagging_submit($form, &$form_state) {
     global $user;
     $form_data = array();
 
-    // echo '<pre>'; print_r($form_state);
 
-    $form_data['applicant_name'] = trim($form_state['values']['applicant_name']);
-    $form_data['mobile_no'] = trim($form_state['values']['mobile_no']);
-    $form_data['email'] = trim($form_state['values']['email']);
-<<<<<<< HEAD
-    $form_data['identification_no'] = trim($form_state['values']['identification_no']);
-    //$form_data['dob'] = date('Y-m-d',strtotime($form_state['values']['dob']));  turned off by dg04-08-2025
-=======
-    // $form_data['identification_no'] = trim($form_state['values']['identification_no']); // Turned off 24-07-2025 by Subham
-    // $form_data['dob'] = date('Y-m-d',strtotime($form_state['values']['dob']));
->>>>>>> e4a063e9e718eebaf74e54ec50c937b7c4be6f48
-    $form_data['license_no'] = trim($form_state['values']['license_no']);
+    if($form_state['values']['physical_application_vs_cs'] == 'yes' && ($form_state['values']['physical_application_no'] == '' || $form_state['values']['application_type'] == '')){
+        // echo "k";die;
+        if($form_state['values']['physical_application_no'] == ''){
+            drupal_set_message('Physical Application No. is required when "Yes" is selected. ', 'error');
+        }
+        if($form_state['values']['application_type'] == ''){
+            drupal_set_message('Application Type is required when "Yes" is selected. ', 'error');
+        }
+    }else if($form_state['values']['physical_application_vs_cs'] == 'no' || ($form_state['values']['physical_application_vs_cs'] == 'yes' && $form_state['values']['physical_application_no'] != '' && $form_state['values']['application_type'] != '')){
+
+        $form_data['applicant_name'] = trim($form_state['values']['applicant_name']);
+        $form_data['mobile_no'] = trim($form_state['values']['mobile_no']);
+        $form_data['email'] = trim($form_state['values']['email']);
+        $form_data['physical_application_no'] = trim($form_state['values']['physical_application_no']);  //aded by dg 18-08-2025
+        $form_data['application_type'] = trim($form_state['values']['application_type']);  //aded by dg 18-08-2025
+
+        // $form_data['identification_no'] = trim($form_state['values']['identification_no']); // Turned off 24-07-2025 by Subham
+        // $form_data['dob'] = date('Y-m-d',strtotime($form_state['values']['dob']));
+        $form_data['license_no'] = trim($form_state['values']['license_no']);
 
 
-    $form_data['license_issue_date'] = DateTime::createFromFormat('d/m/Y', $form_state['values']['license_issue_date'])->format('Y-m-d');
-    $form_data['license_expiry_date'] = ($form_state['values']['license_expiry_date']!='') ? DateTime::createFromFormat('d/m/Y', $form_state['values']['license_expiry_date'])->format('Y-m-d') : NULL;
-    
-    // date('Y-m-d',strtotime($form_state['values']['license_expiry_date'])) 
+        $form_data['license_issue_date'] = DateTime::createFromFormat('d/m/Y', $form_state['values']['license_issue_date'])->format('Y-m-d');
+        $form_data['license_expiry_date'] = ($form_state['values']['license_expiry_date']!='') ? DateTime::createFromFormat('d/m/Y', $form_state['values']['license_expiry_date'])->format('Y-m-d') : NULL;
+        
+        // date('Y-m-d',strtotime($form_state['values']['license_expiry_date'])) 
 
 
-    $form_data['flat_id'] = trim($form_state['values']['updated_flat_no']);
-    $form_data['created_date'] = date('Y-m-d H:i:s');
-    $form_data['status'] = '1';
-    $form_data['flag'] = 'new';  // New or Tagged
-    $form_data['hrms_id'] = $user->name;
-    $form_data['uid'] = $user->uid;
+        $form_data['flat_id'] = trim($form_state['values']['updated_flat_no']);
+        $form_data['created_date'] = date('Y-m-d H:i:s');
+        $form_data['status'] = '1';
+        $form_data['flag'] = 'new';  // New or Tagged
+        $form_data['hrms_id'] = $user->name;
+        $form_data['uid'] = $user->uid;
 
-    // echo '<pre>'; print_r($form_data);die;
-    
-    $chk_duplicate_data = db_select('housing_user_tagging', 'hut')
-        ->fields('hut',array('flat_id'))
-        ->condition('flat_id', $form_data['flat_id'])
-        ->execute()
-        ->fetchObject();
-    
-    if ($chk_duplicate_data) {
-        drupal_set_message('This flat is already tagged. Duplicate entries are not allowed.','error');
-    }else{
-        db_insert('housing_user_tagging')
-        ->fields($form_data)
-        ->execute();
-        drupal_set_message(t('Your data has been submitted for departmental approval. Please wait until the approval process is complete.'));
+        // echo '<pre>'; print_r($form_data);die;
+        
+        $chk_duplicate_data = db_select('housing_user_tagging', 'hut')
+            ->fields('hut',array('flat_id'))
+            ->condition('flat_id', $form_data['flat_id'])
+            ->execute()
+            ->fetchObject();
+        
+        if ($chk_duplicate_data) {
+            drupal_set_message('This flat is already tagged. Duplicate entries are not allowed.','error');
+        }else{
+            db_insert('housing_user_tagging')
+            ->fields($form_data)
+            ->execute();
+            drupal_set_message(t('Your data has been submitted for departmental approval. Please wait until the approval process is complete.'));
+        }
     }
+
+    
 }
 
 function _reload_rhewise_flat_info_callback($form, &$form_state) {

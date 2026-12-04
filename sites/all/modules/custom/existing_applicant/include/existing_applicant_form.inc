@@ -253,6 +253,7 @@
 			'#maxlength' => 10,
 			'#prefix' => '<div class="col-md-4"><div class="form-floating">',
 			'#suffix' => '</div></div></div>',
+			'#description' => '<span style="color:red;">Please input in DD/MM/YYYY format. Do not use any other format.</span>',
 			'#element_validate' => array('element_validate_date', 'element_validate_age'),
 		);
 		
@@ -447,6 +448,7 @@
 			'#maxlength' => 10,
 			'#prefix' => '<div class="row"><div class="col-md-6"><div class="form-floating">',
 			'#suffix' => '</div></div>',
+			'#description' => '<span style="color:red;">Please input in DD/MM/YYYY format. Do not use any other format.</span>',
 			'#element_validate' => array('element_validate_date', 'element_validate_joining_age'),
 		);
 		
@@ -460,6 +462,7 @@
 			'#maxlength' => 10,
 			'#prefix' => '<div class="col-md-6"><div class="form-floating">',
 			'#suffix' => '</div></div></div>',
+			'#description' => '<span style="color:red;">Please input in DD/MM/YYYY format. Do not use any other format.</span>',
 			'#element_validate' => array('element_validate_date'),
 		);
 		
@@ -543,7 +546,7 @@
 			'#attributes' => array('class' => array('numeric_positive'), 'class' => array('form-control')),
 		);
 		
-		// ddo details
+// ddo details
 		$form['ddo'] = array(
 			'#type' => 'fieldset',
 			'#title' => t('DDO with full address'),
@@ -553,6 +556,7 @@
 		$form['ddo']['district'] = array(
 			'#title' => t('DDO District'),
 			'#type' => 'select',
+			'#default_value' => $district,
 			'#options' => district_list(),
 			'#ajax' => array(
 					   'event' => 'change',
@@ -564,8 +568,8 @@
 						  'message' => '',
 						), 
 			 ),
-			'#required' => TRUE,
-			'#validated' => TRUE,
+			//'#required' => TRUE,
+			//'#validated' => TRUE,
 			'#prefix' => '<div class="row"><div class="col-md-6"><div class="form-floating">',
 			'#suffix' => '</div></div>',
 		);
@@ -574,7 +578,9 @@
 		$form['ddo']['designation'] = array(
 			'#title' => t('DDO Designation'),
 			'#type' => 'select',
+			'#default_value' => $designation,
 			//'#options' => array('- Select -'),
+			//'#options' => ddo_desig_list($district),
 			'#options' => ddo_desig_list($district),
 			'#ajax' => array(
 					   'event' => 'change',
@@ -586,15 +592,16 @@
 						  'message' => '',
 						 ),
 			 ),
-			'#default_value' => $designation,
-			'#required' => TRUE,
-			'#validated' => TRUE,
+			//'#default_value' => $designation,
+			//'#required' => TRUE,
+			//'#validated' => TRUE,
 			'#prefix' => '<div id="replace_designation" class="col-md-6"><div class="form-floating">',
 			'#suffix' => '</div></div>',
 		);
 		
-		/*$form['ddo']['address'] = array(
+		$form['ddo']['address'] = array(
 			'#title' => t('DDO Address'),
+			//'#default_value' => $data->address,
 			'#type' => 'textarea',
 			'#attributes' => array('readonly' => 'readonly', 'class' => array('form-control')),
 			'#prefix' => '<div id="replace_ddo_address" class="col-md-12"><div class="form-floating">',
@@ -602,7 +609,7 @@
 			
 			//'#required' => TRUE,
 			//'#validated' => TRUE,
-		);*/
+		);
 		
 		//allotment type and category
 		$form['allotment_reason'] = array(
@@ -634,7 +641,7 @@
 			'#validated' => TRUE,
 			'#prefix' => '<div id="replace_allotment_category" class="col-md-6"><div class="form-floating">',
 			'#suffix' => '</div></div></div>',
-			'#attributes' => array('class' => array('form-control')),
+			'#attributes' => array('class' => array('form-control check_allotment_reason_cls'),'id' => 'check_allotment_reason_add'),
 		 );
 		 
 		 $form['allotment_reason']['doa'] = array(
@@ -652,20 +659,20 @@
 			'#title' => t('Computer Serial No.'),
 			'#type' => 'textfield',
 			'#required' => TRUE,
-			'#element_validate' => array('element_validate_numeric_positive'),
+			//'#element_validate' => array('element_validate_numeric_positive'),
 			'#prefix' => '<div id="computr_serial_no" class="col-md-4"><div class="form-floating">',
 			'#suffix' => '</div></div>',
-			'#attributes' => array('class' => array('numeric_positive form-control')),
+			'#attributes' => array('class' => array('form-control')),
 		);
 		/* added by debaleena 01-08-2024 */   
 		$form['allotment_reason']['confirm_computer_serial_no'] = array(
 			'#title' => t('Confirm Computer Serial No.'),
 			'#type' => 'password',
 			'#required' => TRUE,
-			'#element_validate' => array('element_validate_numeric_positive'),
+			//'#element_validate' => array('element_validate_numeric_positive'),
 			'#prefix' => '<div id="confirm_computr_serial_no" class="col-md-4"><div class="form-floating">',
 			'#suffix' => '</div></div></div>',
-			'#attributes' => array('class' => array('numeric_positive form-control')),
+			'#attributes' => array('class' => array('form-control')),
 		);
 		// added on 19-06-2025 by moumita
 		$form['allotment_reason']['physical_application_no'] = array(
@@ -689,8 +696,46 @@
 		
 		/* end */
 
+		$form['document_upload']['file_markup'] = array(
+            '#type' => 'markup',
+            '#markup' => '<div class="row">'
+
+        );
 		
-		$form['allotment_reason']['remarks'] = array(
+        
+        $form['document_upload']['extra_doc_new'] = array(
+            '#title' => t('Upload Allotment Reason Supporting Document') ,
+            '#type' => 'managed_file',
+            '#description' => t('<b>Allowed Extension: pdf<br>Maximum File Size: 1 MB</b>') ,
+            '#progress_message' => t('Please wait...') ,
+            //'#progress_indicator' => 'bar',
+            //'#default_value' => variable_get('Upload File', '') ,
+            //'#theme' => 'common_application_thumb_upload',
+            '#upload_validators' => array(
+                'file_validate_extensions' => array(
+                    "pdf"
+                ) ,
+                //'file_validated_size' => array(MAX_FILE_SIZE*1024*1024),
+            ) ,
+            '#upload_location' => 'public://doc/extra_doc/',
+            //'#required' => TRUE,
+            //'#validated' => TRUE,
+            '#prefix' => '<div id="extra_doc">',
+            '#suffix' => '</div>',
+            '#process' => array(
+                'new_application_element_process'
+            ) ,
+
+        );
+
+        $form['document_upload']['file_markup_end'] = array(
+            '#type' => 'markup',
+            '#markup' => '</div>'
+
+        );
+
+		
+		$form['allotment_remarks']['remarks'] = array(
 			'#title' => t('Remarks'),
 			'#type' => 'textarea',
 			'#prefix' => '<div class="col-md-12"><div class="form-floating">',
@@ -733,30 +778,30 @@
 		if($form_state['values']['pay_band'] == '') {
   			form_set_error('district', t('Please select payband.'));
 		}
-		if($form_state['values']['district'] == '') {
-  			form_set_error('district', t('Please select district.'));
-		}
-		if($form_state['values']['designation'] == '') {
-  			form_set_error('designation', t('Please select ddo designation.'));
-		}
+		// if($form_state['values']['district'] == '') {   turned off by dg 22-08-2025
+  		// 	form_set_error('district', t('Please select district.'));  
+		// }
+		// if($form_state['values']['designation'] == '') {           turned off by dg 22-08-2025
+  		// 	form_set_error('designation', t('Please select ddo designation.'));
+		// }
 		if($form_state['values']['reason'] == '') {
   			form_set_error('reason', t('Please select allotment reason.'));
 		}
 		
-		if(!empty($form_state['values']['mobile']) && is_numeric($form_state['values']['mobile'])) {
+		// if(!empty($form_state['values']['mobile']) && is_numeric($form_state['values']['mobile'])) {
 		   
-			 $mobile = trim($form_state['values']['mobile']);
+		// 	 $mobile = trim($form_state['values']['mobile']);
 			 
-			 $query = db_select('housing_applicant','applicant');
-			 $query->addExpression('mobile_no','mobile');
-			 $query->condition('mobile_no', $mobile);
-			 $result =$query->execute();
+		// 	 $query = db_select('housing_applicant','applicant');
+		// 	 $query->addExpression('mobile_no','mobile');
+		// 	 $query->condition('mobile_no', $mobile);
+		// 	 $result =$query->execute();
 			 
 			 
-			 if($result->rowCount() > 0)
-			 	form_set_error('mobile', 'This mobile no. already exist.');
+		// 	 if($result->rowCount() > 0)
+		// 	 	form_set_error('mobile', 'This mobile no. already exist.');
 		
-		}
+		// }
 		
 		if(!empty($form_state['values']['email'])) {
 		   
@@ -836,7 +881,10 @@
 	
 	
 	function existing_applicant_form_submit($form, &$form_state) {
-		
+		global $user; 
+
+		// die('This process is temporarily unavailable due to maintenance. We regret any inconvenience caused. Please try again later.');
+
 		//$name = strtolower(trim($form_state['values']['applicant_name']));
 		//$name1 = str_replace(" ","",$name);
 		//$username = str_replace(".","",$name1).rand();
@@ -847,6 +895,20 @@
 		$computer_serial_no = trim($form_state['values']['computer_serial_no']);
 		$confirm_computer_serial_no = trim($form_state['values']['confirm_computer_serial_no']);
 
+		// Sanitize integer-like input fields by removing any non-digit characters.
+		//added by jyoti on 11-12-2025 start
+		$raw = isset($form_state['values']) ? $form_state['values'] : array();
+		$mobile_clean = isset($raw['mobile']) ? preg_replace('/\D+/', '', $raw['mobile']) : '';
+		$hrms_id_clean = isset($raw['hrms_id']) ? preg_replace('/\D+/', '', $raw['hrms_id']) : '';
+		$pay_band_clean = isset($raw['pay_band']) ? preg_replace('/\D+/', '', $raw['pay_band']) : '';
+		$pay_in_clean = isset($raw['pay_in']) ? preg_replace('/[^0-9\-]/', '', $raw['pay_in']) : ''; // allow minus only if needed
+		$present_pincode_clean = isset($raw['present_pincode']) ? preg_replace('/\D+/', '', $raw['present_pincode']) : '';
+		$permanent_pincode_clean = isset($raw['permanent_pincode']) ? preg_replace('/\D+/', '', $raw['permanent_pincode']) : '';
+		$office_pincode_clean = isset($raw['office_pincode']) ? preg_replace('/\D+/', '', $raw['office_pincode']) : '';
+		$office_phone_no_clean = isset($raw['office_phone_no']) ? trim($raw['office_phone_no']) : '';
+			//added by jyoti on 11-12-2025 end
+
+
 		/* by dg 01-07-2025 */ 
 		$query_4 = db_select('housing_online_application', 'hoa');
 		$query_4->fields('hoa',array('computer_serial_no'));
@@ -854,10 +916,11 @@
 			
 		$result_4 = $query_4->execute();
 		$data_4 = $result_4->fetchObject();
-
+		// echo $physical_application_no;die;
 		/* end */
 		
-		if(empty($data_4->computer_serial_no)){    // by dg 01-07-2025
+		if(empty($data_4->computer_serial_no) || $data_4->computer_serial_no =='')  // by dg 01-07-2025 modified on 02-02-2026
+		{    
 
 			if($computer_serial_no == $confirm_computer_serial_no)
 			{
@@ -870,7 +933,7 @@
 				$result_5 = $query_5->execute();
 				$data_5 = $result_5->fetchObject();
 				/* end */
-				if(empty($data_5->physical_application_no)){  // by dg 01-07-2025
+				if(empty($data_5->physical_application_no) || $data_5->physical_application_no ==''){  // by dg 01-07-2025 and 15-10-2025 by Moumita
 					$word_c = str_word_count(trim($form_state['values']['applicant_name']));
 					$splitter = " ";
 					$pieces = explode($splitter, trim($form_state['values']['applicant_name']));
@@ -912,6 +975,7 @@
 							$newUser['mail']   = trim($form_state['values']['email']);
 						}	
 						$newUser['status'] = 1;
+						$username = trim($form_state['values']['hrms_id']); // added by Moumita on 10-12-2025
 					}else{
 						/*insert into user table*/
 						$newUser	   	   = array();
@@ -926,27 +990,118 @@
 					}
 
 					//end//
-					user_save(null, $newUser);
+					$querycheck = db_query("select uid from users where name ilike '%".$username."%' "); // changed by Moumita on 09-12-2025
+					$resultchk = $querycheck->fetchObject();
+					if(empty($resultchk)){
+						user_save(null, $newUser);
+						/*get last inserted uid by dg 12-12-2025 start*/
+						$query = db_select('users','u');
+						$query->addExpression('MAX(uid)','max_uid');
+						$result = $query->execute();
+						$data = $result->fetchObject();
+						$user_uid = $data->max_uid;
+					}else{
+						// echo "pp";die;
+						$query = db_select('users', 'u');
+						$query->innerJoin('housing_applicant', 'ha', 'u.uid = ha.uid');
+						$query->innerJoin('users_roles', 'ur', 'ur.uid = u.uid');
 
-					
-					/*get last inserted uid*/
-					
-					$query = db_select('users','u');
-					$query->addExpression('MAX(uid)','max_uid');
-					$result = $query->execute();
-					$data = $result->fetchObject();
+						// LEFT JOIN to find missing official detail
+						$query->leftJoin('housing_applicant_official_detail', 'haod', 'haod.housing_applicant_id = ha.housing_applicant_id');
+						$query->fields('u', array('uid', 'name'));
+						$query->fields('ha', array());
+						$query->fields('ur', array());
+
+						// Only fetch where official detail does NOT exist
+						$query->isNull('haod.housing_applicant_id');
+						$query->condition('u.uid', $resultchk->uid, '=');
+						$result = $query->execute()->fetchObject();
+
+						if (!empty($result)) {
+							// echo "<pre>";print_r($result);die;
+							$user_applicant_det = array();
+							$user_applicant_det['uid'] = !empty($result->uid) ? $result->uid : 0;
+							$user_applicant_det['applicant_name'] = $result->applicant_name;
+							$user_applicant_det['guardian_name'] = $result->guardian_name;
+							$user_applicant_det['date_of_birth'] = $result->date_of_birth;
+							$user_applicant_det['user_name'] = $result->name;
+							$user_applicant_det['housing_applicant_id'] = $result->housing_applicant_id;
+							$user_applicant_det['mobile_no'] = $result->mobile_no;
+							$user_applicant_det['created_at'] = date('Y-m-d H:i:s');
+							$user_applicant_det['updated_at'] = date('Y-m-d H:i:s');
+							
+							$checked_insert = db_insert('housing_users_applicant_role_deletion_log')
+												->fields($user_applicant_det)
+												->execute();
+							
+							if (!empty($checked_insert)) {
+								$housing_appliant_deletion = db_delete('housing_Applicant')
+																->condition('uid', $result->uid)
+																->execute();
+								if($housing_appliant_deletion > 0){
+									
+									$users_deletion = db_delete('users')
+														->condition('uid', $result->uid)
+														->execute();
+									if($users_deletion > 0){
+										$user_roles_deletion = db_delete('users_roles')
+																->condition('uid', $result->uid)
+																->execute();
+
+										user_save(null, $newUser);
+										
+									    /*get last inserted uid*/
+										$query = db_select('users','u');
+										$query->addExpression('MAX(uid)','max_uid');
+										$result = $query->execute();
+										$data = $result->fetchObject();
+										$user_uid = $data->max_uid;
+									}else{
+										drupal_set_message('Users deletion not Completed.');
+									}
+								}else{
+									drupal_set_message('housing Applicant deletion not Completed.');
+								}
+							}else{
+								drupal_set_message('Log insertion not Completed.');
+							}
+
+								
+							
+						} else {
+							// echo "poipoipo";die;
+							$query = db_select('users', 'u');
+							$query->innerJoin('users_roles', 'ur', 'ur.uid = u.uid');
+
+							// LEFT JOIN housing_applicant
+							$query->leftJoin('housing_applicant', 'ha', 'ha.uid = u.uid');
+							$query->fields('u', array('uid', 'name'));
+							$query->fields('ur', array('rid'));
+
+							// Check: user NOT present in housing_applicant
+							$query->isNull('ha.housing_applicant_id');
+							$query->condition('u.uid', $resultchk->uid, '=');
+							$result = $query->execute()->fetchObject();
+							$user_uid = $result->uid;
+							
+							// echo "<pre>";print_r($user_uid);die;
+						}
+						// drupal_set_message('This user is already exist','error');
+						// drupal_goto('existing_applicant_entry');
+					}
+					/*by dg 12-12-2025 end*/
 					
 					/*insert into housing_applicant table*/
 					
 					$applicant_personal_detail_arr = array();
-					$applicant_personal_detail_arr['uid'] 				=  $data->max_uid;
+					$applicant_personal_detail_arr['uid'] 				=  $user_uid; //$data->max_uid replaced with $user_uid in all place by dg 12-12-2025
 					$applicant_personal_detail_arr['applicant_name'] 	=  trim($form_state['values']['applicant_name']);
 					$applicant_personal_detail_arr['guardian_name'] 		=  trim($form_state['values']['applicant_father_name']);
 					$applicant_personal_detail_arr['date_of_birth'] 		=  trim(implode('-', array_reverse(explode('/', $form_state['values']['dob']))));
 					$applicant_personal_detail_arr['gender'] 			=  trim($form_state['values']['gender']);
 					
-					if($form_state['values']['mobile'] != '')
-						$applicant_personal_detail_arr['mobile_no'] 			=  trim($form_state['values']['mobile']);
+					// if($form_state['values']['mobile'] != '')
+					// 	$applicant_personal_detail_arr['mobile_no'] 			=  trim($form_state['values']['mobile']);
 					
 					if($form_state['values']['permanent_street'] != '')	
 						$applicant_personal_detail_arr['permanent_street']  =  strtoupper(trim($form_state['values']['permanent_street']));
@@ -956,8 +1111,14 @@
 						$applicant_personal_detail_arr['permanent_post_office']  =  strtoupper(trim($form_state['values']['permanent_post_office']));
 					if($form_state['values']['permanent_district'] != '')
 						$applicant_personal_detail_arr['permanent_district']  =  trim($form_state['values']['permanent_district']);
-					if($form_state['values']['permanent_pincode'] != '')
-						$applicant_personal_detail_arr['permanent_pincode']  =  trim($form_state['values']['permanent_pincode']);
+
+					// if($form_state['values']['permanent_pincode'] != '')
+					// 	$applicant_personal_detail_arr['permanent_pincode']  =  trim($form_state['values']['permanent_pincode']);
+					// added by jyoti on 11-12-2025
+					if($mobile_clean != '')
+						$applicant_personal_detail_arr['mobile_no'] 			=  $mobile_clean;
+					if($permanent_pincode_clean != '')
+						$applicant_personal_detail_arr['permanent_pincode']  =  $permanent_pincode_clean;
 					
 					if(($form_state['values']['permanent_street'] != '') && ($form_state['values']['permanent_city_town_village'] != '') && ($form_state['values']['permanent_post_office'] != '') && ($form_state['values']['permanent_district'] != '') && ($form_state['values']['permanent_pincode'] != ''))
 						// $applicant_personal_detail_arr['permanent_present_same']  =  trim($form_state['values']['chk_permanent_address']);
@@ -972,8 +1133,12 @@
 						$applicant_personal_detail_arr['present_post_office']  =  strtoupper(trim($form_state['values']['present_post_office']));
 					if($form_state['values']['present_district'] != '')
 						$applicant_personal_detail_arr['present_district']  =  trim($form_state['values']['present_district']);
-					if($form_state['values']['present_pincode'] != '')
-						$applicant_personal_detail_arr['present_pincode']  =  trim($form_state['values']['present_pincode']);
+					// if($form_state['values']['present_pincode'] != '')
+					// 	$applicant_personal_detail_arr['present_pincode']  =  trim($form_state['values']['present_pincode']);
+
+					// added by jyoti on 11-12-2025
+					if($present_pincode_clean != '')
+						$applicant_personal_detail_arr['present_pincode']  =  $present_pincode_clean;
 					// } else {
 					// 	$applicant_personal_detail_arr['present_street']  =  NULL;
 					// 	$applicant_personal_detail_arr['present_city_town_village']  =  NULL;
@@ -995,23 +1160,36 @@
 					$housing_applicant_id = $haid_result->housing_applicant_id; 
 					/*assign user roles*/
 					
-					$arr_user_roles = array();
-					$arr_user_roles['uid'] = $applicant_personal_detail_arr['uid'];
-					$arr_user_roles['rid'] = 4;
-					
-					db_insert('users_roles')
-					->fields($arr_user_roles)
-					->execute();
+					if(!empty($user_uid)){  //condition added by dg 12-12-2025
+						$arr_user_roles = array();
+						$arr_user_roles['uid'] = $applicant_personal_detail_arr['uid'];
+						$arr_user_roles['rid'] = 4;
+						
+						db_insert('users_roles')
+						->fields($arr_user_roles)
+						->execute();
+					}
 					
 					/*add applicant_official_detail  data*/
 					$app_off_detail_arr = array();
-					$app_off_detail_arr['uid']  =  $data->max_uid;
-					if($form_state['values']['hrms_id'] != '')
-						$app_off_detail_arr['hrms_id']  =  trim($form_state['values']['hrms_id']);
+					$app_off_detail_arr['uid']  =  $user_uid;
+
+					// if($form_state['values']['hrms_id'] != '')
+					// 	$app_off_detail_arr['hrms_id']  =  trim($form_state['values']['hrms_id']);
+
+					// added by jyoti on 11-12-2025
+					if($hrms_id_clean != '')
+						$app_off_detail_arr['hrms_id']  =  $hrms_id_clean;
 					
 					$app_off_detail_arr['applicant_designation']  =  strtoupper(trim($form_state['values']['app_designation']));
-					$app_off_detail_arr['pay_band_id']  =  trim($form_state['values']['pay_band']);
-					$app_off_detail_arr['pay_in_the_pay_band']  =  trim($form_state['values']['pay_in']);
+
+					// $app_off_detail_arr['pay_band_id']  =  trim($form_state['values']['pay_band']);
+					// $app_off_detail_arr['pay_in_the_pay_band']  =  trim($form_state['values']['pay_in']);
+
+					// Ensure pay band and pay_in are integers (or numeric strings) before storing.
+					$app_off_detail_arr['pay_band_id']  =  ($pay_band_clean !== '') ? (int) $pay_band_clean : NULL; // added by jyoti on 11-12-2025
+					$app_off_detail_arr['pay_in_the_pay_band']  =  ($pay_in_clean !== '') ? $pay_in_clean : NULL; // added by jyoti on 11-12-2025
+
 					// if($form_state['values']['grade_pay'] != '')
 					// 	$app_off_detail_arr['grade_pay']  =  trim($form_state['values']['grade_pay']);
 					
@@ -1033,11 +1211,17 @@
 						$app_off_detail_arr['office_post_office']  =  strtoupper(trim($form_state['values']['office_post_office']));
 					
 					$app_off_detail_arr['office_district']  =  trim($form_state['values']['office_district']);
-					$app_off_detail_arr['office_pin_code']  =  trim($form_state['values']['office_pincode']);
+					// $app_off_detail_arr['office_pin_code']  =  trim($form_state['values']['office_pincode']);
+					$app_off_detail_arr['office_pin_code']  =  ($office_pincode_clean !== '') ? $office_pincode_clean : NULL; // added by jyoti on 11-12-2025
+					
 					if($form_state['values']['office_phone_no'] != '')
 						$app_off_detail_arr['office_phone_no']  =  trim($form_state['values']['office_phone_no']);
 					
-					$app_off_detail_arr['ddo_id']  =   trim($form_state['values']['designation']);
+					//$app_off_detail_arr['ddo_id']  =   !empty($form_state['values']['designation']) ? trim($form_state['values']['designation']) : NULL;    //by dg 22-08-2025
+					$designation = trim($form_state['values']['designation']); //by dg 27-08-2025
+					if ($designation !== '') {
+					    $app_off_detail_arr['ddo_id'] = (int) $designation;
+					}
 					$app_off_detail_arr['housing_applicant_id'] = $housing_applicant_id;
 					
 					
@@ -1048,7 +1232,7 @@
 					/*fetching applicant_official_detail_id*/
 					$query1 = db_select('housing_applicant_official_detail', 'haod');
 					$query1->addExpression('MAX(applicant_official_detail_id)','id');
-					$query1->condition('haod.uid', $data->max_uid, '=');
+					$query1->condition('haod.uid', $user_uid, '=');
 					$result1 =$query1->execute();
 					$data1 = $result1->fetchObject();
 					
@@ -1093,6 +1277,33 @@
 					
 					$new_allotment_app_arr['flat_type_id'] = fetch_rhe_flat_id(trim($form_state['values']['rhe_flat_type']));
 					$new_allotment_app_arr['allotment_category']  =  trim($form_state['values']['reason']);
+
+
+					/*  added on 14-10-2025 by dg & moumita*/
+
+					if(trim($form['allotment_reason']['reason']['#value']) == 'Transfer' || trim($form['allotment_reason']['reason']['#value']) == 'Physically Handicaped Or Serious Illness' || trim($form['allotment_reason']['reason']['#value']) == 'Recommended' || trim($form['allotment_reason']['reason']['#value']) == 'Single Earning Lady' || trim($form['allotment_reason']['reason']['#value']) == 'Legal Heir') {
+					
+						if($form_state['values']['extra_doc_new'] != 0){
+							// file exists
+							$file_extra_doc = file_load($form_state['values']['extra_doc_new']);
+							
+							if($file_extra_doc->status == 0)
+							{ 
+								$file_extra_doc->status = FILE_STATUS_PERMANENT;
+								file_save($file_extra_doc);
+								file_usage_add($file_extra_doc, 'new_application', 'Allotment Reason Supporting Document', $user->uid);
+								
+								$new_allotment_app_arr['extra_doc']  =  $file_extra_doc->fid;
+								$new_allotment_app_arr['extra_doc_path']  =  $file_extra_doc->path;
+							}
+						}
+					} else {
+						if($form_state['values']['extra_doc_new'] == 0) {
+							$new_allotment_app_arr['extra_doc'] = NULL;
+						}
+					}
+					/*END*/
+
 					
 					db_insert('housing_new_allotment_application')
 					->fields($new_allotment_app_arr)
@@ -1110,6 +1321,24 @@
 			drupal_set_message('This Computer Serial No. is already Exist.','error');   //added by dg 01-07-2025
 			
 		}
+	}
+
+	function _reload_ddo_designation_new($form, &$form_state) {
+		
+		$district = isset($form_state['values']['ddo_district']) && !empty($form_state['values']['ddo_district']) ? $form_state['values']['ddo_district'] : '';
+		
+		$form['ddo']['address']['#value'] = '';
+		if($district == '') {
+			$form['ddo']['designation']['#options'] = array(''=>'- Select -');
+		}
+		else {
+			$form['ddo']['designation']['#options'] = ddo_desig_list($district);
+		}
+		$commands = array();
+		$commands[] = ajax_command_replace('#replace_ddo_address', drupal_render($form['ddo']['address']));
+		$commands[] = ajax_command_replace('#replace_designation', drupal_render($form['ddo']['designation']));
+		$form_state['rebuild'] = TRUE;
+		return array('#type' => 'ajax', '#commands' => $commands);
 	}
 
 

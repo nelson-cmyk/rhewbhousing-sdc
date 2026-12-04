@@ -103,7 +103,8 @@ function applicant_login($data){
     // echo '<pre>'; print_r($data); die;
    
    if($_SERVER['REQUEST_METHOD']==='POST'){
-        if(!empty($_SERVER['HTTP_REFERER'])&& $_SERVER['HTTP_REFERER']==variable_get('uat_hrms_url','')){
+        // if(!empty($_SERVER['HTTP_REFERER'])&& $_SERVER['HTTP_REFERER']==variable_get('prod_hrms_url','')){
+        if((!empty($_SERVER['HTTP_REFERER'])) && ( ($_SERVER['HTTP_REFERER']==variable_get('prod_hrms_url','')) || ($_SERVER['HTTP_REFERER']==variable_get('prod_hrms_url_without',''))) ){
 
             $encdata = $data['encdata'];
             $cs =  $data['cs']; 
@@ -247,10 +248,23 @@ function applicant_login($data){
 
 function ddo_login($data){
     global $user,$base_path,$base_root;
-    // print_r($data);die; 
+    // print_r($data);die('ssss'); 
+
+    // $hrms_json_log = array();
+    // $hrms_json_log['hrms_id'] = 9999999999; // since hrms id is not coming for ddo login, putting a dummy hrms id. This is to differentiate the log entries of applicant login and ddo login in respective tables.
+    // $hrms_json_log['ddo_code'] = 'TEST_DDO'; // since ddo code is not coming for ddo login, putting a dummy ddo code. This is to differentiate the log entries of applicant login and ddo login in respective tables.
+    // $hrms_json_log['json_encrypted_data'] = '';
+    // $hrms_json_log['json_decrypted_data'] = '';
+    // $hrms_json_log['created_at'] = date('Y-m-d H:i:s');
+    // db_insert('housing_hrms_ddo_login_log')
+    // ->fields($hrms_json_log)
+    // ->execute();
+
+    // die;
 
     if($_SERVER['REQUEST_METHOD']==='POST'){
-        if(!empty($_SERVER['HTTP_REFERER'])&& $_SERVER['HTTP_REFERER']==variable_get('uat_hrms_url','')){
+        // if(!empty($_SERVER['HTTP_REFERER'])&& $_SERVER['HTTP_REFERER']==variable_get('prod_hrms_url','')){
+        if((!empty($_SERVER['HTTP_REFERER'])) && ( ($_SERVER['HTTP_REFERER']==variable_get('prod_hrms_url','')) || ($_SERVER['HTTP_REFERER']==variable_get('prod_hrms_url_without',''))) ){
 
             $encdata = $data['encdata'];
             $cs =  $data['cs']; 

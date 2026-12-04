@@ -167,7 +167,7 @@
 				$new_allotment_app_arr['scaned_sign']  =  $file_scaned_sign->fid;
 			}
 		}
-		
+		*/
 		if(trim($form['allotment_reason']['reason']['#value']) == 'Transfer' || trim($form['allotment_reason']['reason']['#value']) == 'Physically Handicaped Or Serious Illness' || trim($form['allotment_reason']['reason']['#value']) == 'Recommended' || trim($form['allotment_reason']['reason']['#value']) == 'Single Earning Lady' || trim($form['allotment_reason']['reason']['#value']) == 'Legal Heir') {
 			
 			if($form_state['values']['extra_doc'] != 0){
@@ -181,14 +181,15 @@
 					file_usage_add($file_extra_doc, 'new_application', 'Allotment Reason Supporting Document', $user->uid);
 					
 					$new_allotment_app_arr['extra_doc']  =  $file_extra_doc->fid;
+					$new_allotment_app_arr['extra_doc_path']  =  $file_extra_doc->uri;
 				}
 			}
 		} else {
 			if($form_state['values']['extra_doc'] == 0) {
 				$new_allotment_app_arr['extra_doc'] = NULL;
 			}
-		}*/ // Turned off by Subham 24-07-2025
-		$new_allotment_app_arr['extra_doc'] = NULL;
+		} // Turned off by Subham 24-07-2025 -> open on 19-11-2025 by Moumita
+		// $new_allotment_app_arr['extra_doc'] = NULL;
 		
 		if($online_application_id != 0) {
 			db_insert('housing_new_allotment_application')

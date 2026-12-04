@@ -96,8 +96,11 @@ function view_unauthorised_occupants_list($rhe_name = 0, $flat_type = 0, $block_
     $query->innerJoin('housing_flat_type','hft','hft.flat_type_id = hf.flat_type_id');  
     $query->innerJoin('housing_block','hb','hb.block_id = hf.block_id');
     $query->innerJoin('housing_estate','he','he.estate_id = hf.estate_id');
+    $query->innerJoin('housing_applicant_ddo_transfer','hadt','hadt.online_application_id = hoa.online_application_id'); // Added by Subham dt.07-07-2026
     $query->addField('ha', 'applicant_name');
-    $query->addField('hoa', 'application_no');
+    $query->addField('haod', 'date_of_retirement'); // Added by Subham dt.03-07-2026
+    $query->fields('hadt', array('ddo_code_old', 'ddo_code_new')); // Added by Subham dt.07-07-2026
+    $query->fields('hoa', array('application_no', 'online_application_id'));
     $query->fields('hol', array('license_no', 'possession_date', 'license_expiry_date', 'flat_occupant_id', 'authorised_or_not'));
     $query->fields('hft',array());
     $query->fields('hb',array());
@@ -142,11 +145,11 @@ function view_unauthorised_occupants_list($rhe_name = 0, $flat_type = 0, $block_
         $fields[] = $data->applicant_name;
         $fields[] = $data->application_no;
         $fields[] = !empty($data->license_no) ? $data->license_no : 'Data Not Available';
-        $fields[] = $data->possession_date ? date('d-m-Y', strtotime($data->possession_date)) : 'Data Not Available';
-        $fields[] = $data->license_expiry_date ? date('d-m-Y', strtotime($data->license_expiry_date)) : 'Data Not Available';
+        $fields[] = $data->possession_date ? date('d/m/Y', strtotime($data->possession_date)) : 'Data Not Available';
+        $fields[] = $data->license_expiry_date ? date('d/m/Y', strtotime($data->license_expiry_date)) : 'Data Not Available';
         $onclick = "return confirm('Are you sure you want to mark this applicant as Unauthorised?')";
 
-        if($data->authorised_or_not == '' || ($data->authorised_or_not == 'authorised' && $data->license_expiry_date < $current_date)){
+        if($data->authorised_or_not == '' || ($data->authorised_or_not == 'authorised' && $data->license_expiry_date < $current_date) || ($data->authorised_or_not == 'authorised' && $data->date_of_retirement < $current_date) || ($data->authorised_or_not == 'authorised' && $data->ddo_code_old !== $data->ddo_code_new)) { // New condition (retirement date and ddo transfer) added by Subham dt.03-07-2026
            $fields[] = l('<span class="btn bg-info btn-sm text-black rounded" style="font-size:12px"><b>Mark as Unauthorised</b></span>',
             'mark-as-unauthorised/' . encrypt_url($data->flat_occupant_id), array('html' => TRUE,'attributes' => array('onclick' => $onclick))
             ); 
@@ -181,6 +184,18 @@ function view_unauthorised_occupants_list($rhe_name = 0, $flat_type = 0, $block_
         );
         
         $output = theme('datatable', $variables);
+
+        return l( // Button added by Subham dt.19-12-2025
+            '<i class="fa fa-download"></i> Download PDF file',
+            'unauthorized-occupant-list-whrms-pdf/' . encrypt_url($rhe_name) . '/' . encrypt_url($flat_type) . '/' . encrypt_url($block_name),
+            array(
+                'html' => TRUE,
+                'attributes' => array(
+                'target' => '_blank',
+                'class' => 'btn bg-primary px-5 rounded-pill text-white fw-bolder mb-2'
+                )
+            )
+        ) . '<div class="mb-5 pb-3">' . $output . '</div>';
     }
     else {
         $output = '<div>
@@ -406,6 +421,18 @@ function view_unauthorized_draft_list($rhe_id = 0, $flat_type_id = 0, $block_id 
         );
         
         $output = theme('datatable', $variables);
+
+        return l( // Button added by Subham dt.19-12-2025
+            '<i class="fa fa-download"></i> Download PDF file',
+            'unauthorized-occupant-list-wohrms-pdf/' . encrypt_url($rhe_id) . '/' . encrypt_url($flat_type_id) . '/' . encrypt_url($block_id),
+            array(
+                'html' => TRUE,
+                'attributes' => array(
+                'target' => '_blank',
+                'class' => 'btn bg-primary px-5 rounded-pill text-white fw-bolder mb-2'
+                )
+            )
+        ) . '<div class="mb-5 pb-3">' . $output . '</div>';
 
     }else {
         $output = '<div>

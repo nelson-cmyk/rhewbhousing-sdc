@@ -1,12 +1,13 @@
 <?php
 	//debolina start
-	function application_form_upload1($form, &$form_state, $online_application_id, $status_new = '', $status = '', $entity = '', $comp_serial_no = '') {
+	function application_form_upload1($form, &$form_state, $online_application_id, $status_new = '', $status = '', $entity = '', $comp_serial_no = '', $flat_type = '') {
 		// echo "ppp";die;
 		global $user,$user_role;
 		$online_application_id = decrypt_url($online_application_id);
 		$status_new = decrypt_url($status_new);
 		$status = decrypt_url($status);
 		$entity = decrypt_url($entity);
+		$flat_type = decrypt_url($flat_type);  //added by dg 06-11-2025
 		// echo $online_application_id,$status_new,$status,$entity;die;
 		//print_r($user);die;
 
@@ -25,7 +26,7 @@
 		// echo "<pre>";print_r($application_form_arr);die;
 		/* dg 19-05-2025 */
 		
-		$data_fetch = application_list_fetch($entity,$status);
+		$data_fetch = application_list_fetch_for_approve_by_flat_type_comp($entity,$status,$flat_type);  //updated the function name by dg 06-11-2025
 		
 		$min_serial_no = NULL;
 		if($entity == 'new-apply'){
@@ -35,7 +36,7 @@
 				}
 			}
 
-			$error_message = 'Approval must begin with the application that has the lowest computer serial number.';
+			$error_message = 'Approval must begin with the application that has the lowest Application number with the same Flat Type.';
 		}else if($entity == 'vs' || $entity == 'cs'){   //not used computer serial no for vs cs, used online_application_id
 			while ($result_fetch = $data_fetch->fetchObject()) {
 				if ($min_serial_no === NULL || $result_fetch->online_application_id < $min_serial_no) {
@@ -43,7 +44,7 @@
 				}
 			}
 
-			$error_message = 'Approval must begin with the application that has the lowest Application number.';
+			$error_message = 'Approval must begin with the application that has the lowest Application number with the same Flat Type..';
 		}
 		
 		//if($online_application_id != 0) {

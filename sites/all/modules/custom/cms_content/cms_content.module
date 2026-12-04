@@ -45,7 +45,7 @@ function cms_content_menu() {
     );
 
     $items['contact-us'] = array(
-      'title' => 'Conact Us',
+      'title' => 'Contact Us',
       'page callback' => 'contact_us_view_page',
       'file' => 'contact_us_view_page.inc',
       'access arguments' => array('access content')
@@ -55,6 +55,13 @@ function cms_content_menu() {
       'title' => 'Notice',
       'page callback' => 'notice_view_page',
       'file' => 'notice_view_page.inc',
+      'access arguments' => array('access content')
+    );
+
+    $items['user-manual'] = array(
+      'title' => 'User Manual',
+      'page callback' => 'user_manual',
+      'file' => 'user_manual_view_page.inc',
       'access arguments' => array('access content')
     );
 

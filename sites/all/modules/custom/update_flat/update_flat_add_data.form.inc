@@ -42,7 +42,7 @@
 	}
 
 	function edit_flat_submit($form, &$form_state) {
-		
+		global $user;
 		// echo "<pre>";print_r($form_state['values']) ;die;
 	
 		$flat_arr = array();
@@ -53,7 +53,7 @@
 		$flat_arr['flat_no'] 			=  trim($form_state['values']['flat_no']);
 		$flat_arr['flat_status_id'] 	=   trim($form_state['values']['flat_status']);
 		$flat_arr['remarks'] 	=   trim($form_state['values']['remarks_edit_textbox']);  // by debaleena 16-05-2025
-		
+		$flat_arr['modified_by_uid'] = $user->uid; // Added by Subham dt.11-06-2026
 		db_update('housing_flat')
 		->fields($flat_arr)
 		->condition('flat_id', trim($form_state['values']['flat_id']), '=')

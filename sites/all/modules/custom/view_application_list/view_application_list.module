@@ -48,10 +48,10 @@
 
 	//applicant application form upload
 	//debolina start
-	$items['application-approve/%/%/%/%/%'] = array(  //added one argument by dg 19-05-2025
+	$items['application-approve/%/%/%/%/%/%'] = array(  //added one argument by dg 19-05-2025, last one added by dg 06-11-2025
 		'title' => 'Approve Application',
 		'page callback' => 'drupal_get_form',
-		'page arguments' => array('application_form_upload1', 1, 2, 3, 4, 5),
+		'page arguments' => array('application_form_upload1', 1, 2, 3, 4, 5, 6),  
 		'file' => 'new_application_approve_form.inc',
 		'access arguments' => array('administer approve applicaion'),
 	);
@@ -233,11 +233,11 @@
             }
 			else if($user_role == 13 && $status == 'housing_sup_approved_1'){//"Housing approver"      //added by debaleena 04-09-2024
                 $verified_status_app = 'housingapprover_approved_1';
-                $rejected_status_app = 'housingapprover_reject1';
+                $rejected_status_app = 'housing_approver_reject_1'; //status was wrong,updated by dg 03-11-2025
             }
 			else if($user_role == 13 && $status == 'housing_sup_approved_2'){//"Housing approver"      //added by debaleena 12-09-2024
                 $verified_status_app = 'housingapprover_approved_2';
-                $rejected_status_app = 'housingapprover_reject2';
+                $rejected_status_app = 'housing_approver_reject_2';  //status was wrong,updated by dg 03-11-2025
             }
 
 			if($url1 == 'new-apply'){
@@ -269,24 +269,28 @@
 	}	
 	function view_app_detail_page($app_id = '',$page_status='',$status='') {
 		global $base_path, $base_root,$user;
+		// echo $page_status;die;
 		$role_status = decrypt_url($status);
 		$app_id = decrypt_url($app_id);
-		//echo $app_id;die;
+		// echo $app_id;die;
 		if(is_numeric($app_id) && $app_id > 0) {
 			
 			//debolina start
 			if($page_status=='verified-list'||$page_status=='reject-list'){
 				
-				$app_details = fetch_application_detail_verified_reject_list($app_id,decrypt_url($status));
+				$app_details = fetch_application_detail_verified_reject_list($app_id,$role_status);
+				// print_r($app_details);die;
 				$application_details_arr = $app_details->fetchObject();
 				
 				// print_r($application_details_arr);die;
 			}else{
 				
 				$app_details = fetch_application_detail($app_id);
-				// echo $app_details;die;
+				// echo '<pre>';
+				// print_r($app_details);die;
 				$application_details_arr = $app_details->fetchObject();
-				$current_application_status_description=fetch_application_status_description($application_details_arr->status);	
+				$current_application_status_description = fetch_application_status_description($application_details_arr->status);
+				// print_r($current_application_status_description);die;
 			}
 
 			$fetch_flat_det = fetch_allotment_flat_details($app_id); //added by dg 24-12-2024
@@ -305,15 +309,7 @@
 				$output[] = false;
 			}else{	
 				$output[] = true;
-				
-				//debolina start
-				//$output[] = $app_details->fetchObject();
-				//$latest_short_code = fetch_latest_short_code($application_details_arr->online_application_id);
-				//$output['latest_short_code'] = $latest_short_code->short_code;
 				$output[] = $application_details_arr;
-				// echo "<pre>";print_r($output);die;
-				//debolina end
-
 				$output[] = check_application_entity(0,$app_id);
 				$output[] = applicant_personal_info_detail($app_id)->fetchObject();
 
@@ -333,27 +329,40 @@
 				// added by Moumita 03-06-2024
 
 				// get document info
-				$fetchDoc = get_applicant_upload_docs($app_id);
+				// $fetchDoc = get_applicant_upload_docs($app_id);
 				
-				if($fetchDoc->rowCount() >0){
-					$doc_arr = $fetchDoc->fetchAllKeyed($key_index = 8, $value_index = 7);
+				// if($fetchDoc->rowCount() >0){
+				// 	// $doc_arr = $fetchDoc->fetchAllKeyed($key_index = 8, $value_index = 7); // changed by Moumita on 24-11-2025
+				// 	$doc_arr = $fetchDoc->fetchAssoc();
 
-					 //print_r($doc_arr); die;
+				// 	//  print_r($doc_arr); die;
 					
-					$output['doc']['license_application_signed_form_url'] = $base_root.$base_path.'sites/default/files/doc/'.$applicant_uid.'/'.$doc_arr['license_application_signed_form'];
-					$output['doc']['license_application_signed_form_fname'] = $doc_arr['license_application_signed_form'];
+				// 	// $output['doc']['license_application_signed_form_url'] = $base_root.$base_path.'sites/default/files/doc/'.$applicant_uid.'/'.$doc_arr['license_application_signed_form'];
+				// 	// $output['doc']['license_application_signed_form_fname'] = $doc_arr['license_application_signed_form'];
 
-					$output['doc']['declaration_signed_form_url'] = $base_root.$base_path.'sites/default/files/doc/'.$applicant_uid.'/'.$doc_arr['declaration_signed_form'];
-					$output['doc']['declaration_signed_form_fname'] = $doc_arr['license_application_signed_form'];
+				// 	// $output['doc']['declaration_signed_form_url'] = $base_root.$base_path.'sites/default/files/doc/'.$applicant_uid.'/'.$doc_arr['declaration_signed_form'];
+				// 	// $output['doc']['declaration_signed_form_fname'] = $doc_arr['license_application_signed_form'];
 
-					$output['doc']['current_pay_slip_url'] = $base_root.$base_path.'sites/default/files/doc/'.$applicant_uid.'/'.$doc_arr['current_pay_slip'];
-					$output['doc']['current_pay_slip_fname'] = $doc_arr['license_application_signed_form'];
+				// 	// $output['doc']['current_pay_slip_url'] = $base_root.$base_path.'sites/default/files/doc/'.$applicant_uid.'/'.$doc_arr['current_pay_slip'];
+				// 	// $output['doc']['current_pay_slip_fname'] = $doc_arr['license_application_signed_form'];
+				// 	if($doc_arr['uri_extra_doc'] != ''){
+				// 		$output['doc']['uri_extra_doc'] = $doc_arr['uri_extra_doc'];
+				// 		$output['doc']['extra_doc_fname'] = $doc_arr['uri_extra_doc'];
+				// 		$output['allotment_category'] = $doc_arr['allotment_category'];
 
-				}else{
-					$output['doc']['license_application_signed_form_url'] = $output['doc']['license_application_signed_form_fname'] = '';
-					$output['doc']['declaration_signed_form_url'] = $output['doc']['declaration_signed_form_fname'] = '';			
-					$output['doc']['current_pay_slip_url'] = $output['doc']['current_pay_slip_fname'] = '';
-				}
+				// 	}else{
+				// 		$output['doc']['uri_extra_doc'] = '';
+				// 		$output['doc']['extra_doc_fname'] = 'Not_Uploaded';
+				// 		$output['allotment_category'] = $doc_arr['allotment_category'];
+				// 	}
+				// }else{
+				// 	// $output['doc']['license_application_signed_form_url'] = $output['doc']['license_application_signed_form_fname'] = '';
+				// 	// $output['doc']['declaration_signed_form_url'] = $output['doc']['declaration_signed_form_fname'] = '';			
+				// 	// $output['doc']['current_pay_slip_url'] = $output['doc']['current_pay_slip_fname'] = '';
+
+				// 	$output['doc']['uri_extra_doc'] = $output['doc']['extra_doc_fname'] = '';
+				// 	$output['allotment_category'] = $doc_arr['allotment_category'];
+				// }
 
 			}
 		}
@@ -500,6 +509,26 @@ function update_status($app_id = '', $status = '') {
 
 	///end///
 
+	/** Mail and SMS send start */
+	$user_info = get_userinfo_by_onlineapp_id($app_id);
+	$to = $user_info['mail'];
+	$subject = 'Application Rejected';
+	$name = 'RHE';
+
+	$message = 'Dear '.$user_info['applicant_name'].', your application for RHE has been rejected by competent authority. For more details, you may please log in to rhe.wb.gov.in
+-Dept. of Housing, GoWB';
+
+	if($to !=''){
+		custom_mail_function($to, $subject, $message, $name);
+	}
+	$dest = $user_info['mobile_no'];
+		$template_id = '1107175508616693124';
+
+	if($dest !=''){
+		custom_sms_function($dest, $message, $template_id);
+	}
+	
+	/** End */
 
 	drupal_set_message(' Application Rejected successfully.');
 }
@@ -866,8 +895,15 @@ function fetch_all_application_detail1($entity = '',$status = ''){
 		//$query->orderBy('online_application_id','ASC');
 		
 		if($entity == 'new-apply'){
-			$query->orderBy('to_number(hoa.computer_serial_no, text(9999999999))', 'ASC');
-			$query->orderBy('hoa.computer_serial_no','ASC');
+			// $query->orderBy('to_number(hoa.computer_serial_no, text(9999999999))', 'ASC');
+			// $query->orderBy('hoa.computer_serial_no','ASC');
+
+			// added by Moumita on 14-11-2025
+			// Order by numeric part first
+			$query->orderBy("regexp_replace(hoa.computer_serial_no, '[^0-9]', '', 'g')::int", 'ASC');
+
+			// Then order by alphabet part
+			$query->orderBy("regexp_replace(hoa.computer_serial_no, '[0-9]', '', 'g')", 'ASC');
 		}
 		
 		if($entity == 'vs' || $entity == 'cs' || $entity == 'new_license' || $entity == 'vs_licence' || $entity == 'cs_licence' || $entity == 'renew_license'){
@@ -883,8 +919,9 @@ function fetch_all_application_detail1($entity = '',$status = ''){
    function applicant_personal_info_detail($online_application_id = 0){
 	    global $user;
 	    $query = db_select('users', 'u');
-		$query->innerJoin('housing_applicant', 'ha','ha.uid = u.uid');
-		$query->innerJoin('housing_applicant_official_detail', 'haod','haod.uid = u.uid');
+		// $query->innerJoin('housing_applicant', 'ha','ha.uid = u.uid');
+		$query->innerJoin('housing_applicant_official_detail', 'haod','haod.uid = u.uid');	
+		$query->innerJoin('housing_applicant', 'ha','ha.housing_applicant_id = haod.housing_applicant_id');			// Added by Subham dt.04-08-2026
 		$query->innerJoin('housing_online_application', 'hoa','hoa.applicant_official_detail_id = haod.applicant_official_detail_id');
 		$query->addField('u', 'mail');
 		$query->fields('ha');
@@ -1093,8 +1130,15 @@ function application_list_fetch($entity = '',$status = ''){
 		
 		
 		if($entity == 'new-apply'){
-			$query->orderBy('to_number(hoa.computer_serial_no, text(9999999999))', 'ASC');
-			$query->orderBy('hoa.computer_serial_no','ASC');
+			// $query->orderBy('to_number(hoa.computer_serial_no, text(9999999999))', 'ASC');
+			// $query->orderBy('hoa.computer_serial_no','ASC');
+
+			// added by Moumita on 14-11-2025
+			// Order by numeric part first
+			$query->orderBy("regexp_replace(hoa.computer_serial_no, '[^0-9]', '', 'g')::int", 'ASC');
+
+			// Then order by alphabet part
+			$query->orderBy("regexp_replace(hoa.computer_serial_no, '[0-9]', '', 'g')", 'ASC');
 		}
 		
 		if($entity == 'vs' || $entity == 'cs' || $entity == 'new_license' || $entity == 'vs_licence' || $entity == 'cs_licence' || $entity == 'renew_license'){
@@ -1111,8 +1155,149 @@ function application_list_fetch($entity = '',$status = ''){
 
 }
 
+function application_list_fetch_for_approve_by_flat_type_comp($entity = '',$status = '',$flat_type = ''){  //added by dg for new featers add approve the lowest computer serial with same flat type no of perticulaer flat type 06-11-2025
+	//echo $entity;echo $status;die;
+	global $user, $user_role;
+		$query = db_select('housing_applicant_official_detail', 'haod');
+		$query->innerJoin('housing_applicant', 'ha','ha.housing_applicant_id = haod.housing_applicant_id'); //added by debaleena 05-12-2024
+		$query->innerJoin('housing_ddo', 'hd','hd.ddo_id = haod.ddo_id');   //added by dg 12-12-2024
+		$query->innerJoin('housing_online_application', 'hoa','hoa.applicant_official_detail_id = haod.applicant_official_detail_id');
+		
+		
+		if($entity == 'new-apply'){ 
+			// echo "kkk";die;
+			$query->innerJoin('housing_new_allotment_application', 'hna',
+			'hna.online_application_id = hoa.online_application_id');
+			$query->innerJoin('housing_flat_type', 'hft',
+			'hna.flat_type_id = hft.flat_type_id');
+			
+			$query->leftJoin('file_managed', 'fm',
+			'fm.fid = hna.document');
+			$query->leftJoin('file_managed', 'fm1',
+			'fm1.fid = hna.extra_doc');
+			$query->leftJoin('file_managed', 'fm2',
+			'fm2.fid = hna.scaned_sign');
+		}
+		else if($entity == 'vs'){
+			// echo "ppp";die;
+			$query->innerJoin('housing_vs_application', 'hva',
+			'hva.online_application_id = hoa.online_application_id');
+			$query->innerJoin('housing_flat_type', 'hft',
+			'hva.flat_type_id = hft.flat_type_id');
+			
+			$query->leftJoin('file_managed', 'fm_vs',
+			'fm_vs.fid = hva.file_licence');
+		}
+		else if($entity == 'cs'){
+			$query->innerJoin('housing_cs_application', 'hca',
+			'hca.online_application_id = hoa.online_application_id');
+			$query->innerJoin('housing_flat_type', 'hft',
+			'hca.flat_type_id = hft.flat_type_id');
+			
+			$query->leftJoin('file_managed', 'fm_cs',
+			'fm_cs.fid = hca.file_licence');
+		}
+		
+		
+		
+		if($entity == 'new-apply'){
+			$query->addField('hft', 'flat_type_id');
+		}
+		$query->addField('ha', 'applicant_name');
+		$query->addField('hoa', 'online_application_id');
+		$query->addField('hd', 'district_code');
+		$query->addField('hd', 'ddo_designation');
+		$query->addField('hd', 'ddo_address');
+		$query->addField('haod', 'applicant_designation');
+		$query->addField('haod', 'applicant_headquarter');
+		$query->addField('haod', 'applicant_posting_place');
+		$query->addField('haod', 'uid');
+		$query->addField('haod', 'pay_in_the_pay_band');
+		$query->addField('haod', 'grade_pay');
+		$query->addField('haod', 'gpf_no');
+		$query->addField('haod', 'date_of_joining');
+		$query->addField('haod', 'date_of_retirement');
+		$query->addField('haod', 'office_name');
+		$query->addField('haod', 'office_street');
+		$query->addField('haod', 'office_city_town_village');
+		$query->addField('haod', 'office_post_office');
+		$query->addField('haod', 'office_pin_code');
+		$query->addField('haod', 'office_district');
+		$query->addField('haod', 'office_phone_no');
+		$query->addField('haod', 'hrms_id');
+		$query->addField('hoa', 'status');
+		$query->addField('hoa', 'application_no');
+		$query->addField('hoa', 'date_of_application');
+		$query->addField('hoa', 'date_of_verified');//change in case of verified,rejected
+		$query->addField('hoa', 'computer_serial_no');
+		
+		$query->addField('hoa', 'is_backlog_applicant');
+		$query->addField('hoa', 'computer_serial_no');
+		$query->addField('hoa', 'uploaded_app_form');
+		$query->addField('hd', 'ddo_code'); //added dg 12-12-2024
+
+		//18-06-2024 start
+		$query->condition('haod.is_active',1);
+		//end
+		//12-12-2024 start
+		// print_r($user_role);die;
+		if($user_role == '11'){
+			$query->condition('hd.ddo_code',$user->name);
+		}
+		
+		//end
+		
+		if($entity == 'new-apply'){
+			$query->addField('hna', 'allotment_category');
+			$query->addField('hft', 'flat_type');
+			$query->addField('fm', 'uri', 'uri_doc');
+			$query->addField('fm2', 'uri', 'uri_scaned_sign');
+			$query->addField('fm1', 'uri', 'uri_extra_doc');
+		}
+		else if($entity == 'vs'){
+			$query->addField('hva', 'allotment_category');
+			$query->addField('fm_vs', 'uri', 'uri_vs');
+			$query->addField('hft', 'flat_type');
+		}
+		else if($entity == 'cs'){
+			$query->addField('hca', 'allotment_category');
+			$query->addField('fm_cs', 'uri', 'uri_cs');
+			$query->addField('hft', 'flat_type');
+		}
+		
+
+		$query->condition('hoa.status', $status, '=');
+		$query->condition('hft.flat_type', $flat_type, '=');
+		
+		
+		if($entity == 'new-apply'){
+			// $query->orderBy('to_number(hoa.computer_serial_no, text(9999999999))', 'ASC');
+			// $query->orderBy('hoa.computer_serial_no','ASC');
+
+			// added by Moumita on 14-11-2025
+			// Order by numeric part first
+			$query->orderBy("regexp_replace(hoa.computer_serial_no, '[^0-9]', '', 'g')::int", 'ASC');
+
+			// Then order by alphabet part
+			$query->orderBy("regexp_replace(hoa.computer_serial_no, '[0-9]', '', 'g')", 'ASC');
+		}
+		
+		if($entity == 'vs' || $entity == 'cs' || $entity == 'new_license' || $entity == 'vs_licence' || $entity == 'cs_licence' || $entity == 'renew_license'){
+			$query->orderBy('online_application_id','ASC');
+		}
+		
+		$query->execute()->fetchObject();
+		// print_r($d);die;
+		//cho($query);die;
+		//$query = $query->extend('PagerDefault')->limit(10);
+		// echo $query;die;
+		return $query->execute();  
+		
+
+}
+
 function application_list_fetch_for_verified_reject($entity = '',$status = ''){
-	 //echo $entity;die;
+	//  echo $entity;die;
 	// echo $status;die;
 	global $user, $user_role;
 	// echo $user->uid;die;
@@ -1132,24 +1317,19 @@ function application_list_fetch_for_verified_reject($entity = '',$status = ''){
 		$query->innerJoin('housing_applicant', 'ha','ha.housing_applicant_id = haod.housing_applicant_id'); //added by debaleena 05-12-2024
 		$query->innerJoin('housing_online_application', 'hoa','hoa.applicant_official_detail_id = haod.applicant_official_detail_id');
 		$query->innerJoin('housing_ddo', 'hd','hd.ddo_id = haod.ddo_id');
-		$query->innerJoin('housing_pay_band', 'hpb','hpb.pay_band_id = haod.pay_band_id');
+		$query->leftJoin('housing_pay_band', 'hpb','hpb.pay_band_id = haod.pay_band_id');
 		$query->leftJoin('file_managed', 'fm_app_form', 'fm_app_form.fid = hoa.uploaded_app_form');
 		$query->innerJoin('housing_process_flow', 'hpf','hpf.online_application_id = hoa.online_application_id');
 		$query->innerJoin('housing_allotment_status_master', 'hsm','hsm.status_id = hpf.status_id');
 		//$query->leftJoin('housing_process_flow', 'hpf', );
 		
 		if($entity == 'new-apply'){ 
-			$query->innerJoin('housing_new_allotment_application', 'hna',
-			'hna.online_application_id = hoa.online_application_id');
-			$query->innerJoin('housing_flat_type', 'hft',
-			'hna.flat_type_id = hft.flat_type_id');
-			
-			$query->leftJoin('file_managed', 'fm',
-			'fm.fid = hna.document');
-			$query->leftJoin('file_managed', 'fm1',
-			'fm1.fid = hna.extra_doc');
-			$query->leftJoin('file_managed', 'fm2',
-			'fm2.fid = hna.scaned_sign');
+			// echo "kkk";die;
+			$query->innerJoin('housing_new_allotment_application', 'hna', 'hna.online_application_id = hoa.online_application_id');
+			$query->innerJoin('housing_flat_type', 'hft', 'hna.flat_type_id = hft.flat_type_id');
+			$query->leftJoin('file_managed', 'fm', 'fm.fid = hna.document');
+			$query->leftJoin('file_managed', 'fm1', 'fm1.fid = hna.extra_doc');
+			$query->leftJoin('file_managed', 'fm2', 'fm2.fid = hna.scaned_sign');
 		}
 		else if($entity == 'vs'){
 			$query->innerJoin('housing_vs_application', 'hva',
@@ -1277,9 +1457,13 @@ function application_list_fetch_for_verified_reject($entity = '',$status = ''){
 		$query->condition('hpf.uid', $user->uid, '=');
 		$query->condition('hpf.short_code', $status, '=');
 
-		//18-06-2024 start
-		$query->condition('haod.is_active',1);
-		//end
+		if($status == 'housing_sup_reject_1' || $status == 'housing_official_reject' || $status == 'housing_sup_reject_2' || $status == 'housing_approver_reject_1' || $status == 'housing_approver_reject_2' || $status == 'ddo_rejected_1' || $status == 'ddo_rejected_2'){   //condition added by dg 03-11-2025 
+			$query->condition('haod.is_active',0);
+		}else{
+			//18-06-2024 start
+			$query->condition('haod.is_active',1);
+			//end
+		}
 
 		if($user_role == 11){
 			$query->condition('hd.ddo_code',$user->name);  //12-12-2024
@@ -1289,8 +1473,15 @@ function application_list_fetch_for_verified_reject($entity = '',$status = ''){
 		
 		
 		if($entity == 'new-apply'){
-			$query->orderBy('to_number(hoa.computer_serial_no, text(9999999999))', 'ASC');
-			$query->orderBy('hoa.computer_serial_no','ASC');
+			// $query->orderBy('to_number(hoa.computer_serial_no, text(9999999999))', 'ASC');
+			// $query->orderBy('hoa.computer_serial_no','ASC');
+
+			// added by Moumita on 14-11-2025
+			// Order by numeric part first
+			$query->orderBy("regexp_replace(hoa.computer_serial_no, '[^0-9]', '', 'g')::int", 'ASC');
+
+			// Then order by alphabet part
+			$query->orderBy("regexp_replace(hoa.computer_serial_no, '[0-9]', '', 'g')", 'ASC');
 		}
 		
 		if($entity == 'vs' || $entity == 'cs' || $entity == 'new_license' || $entity == 'vs_licence' || $entity == 'cs_licence' || $entity == 'renew_license'){
@@ -1307,11 +1498,12 @@ function application_list_fetch_for_verified_reject($entity = '',$status = ''){
 
 }
 
-function fetch_application_detail_verified_reject_list($online_application_id = 0,$status=''){
+function fetch_application_detail_verified_reject_list($online_application_id = '',$status=''){
 
 	// echo $status;die;
 		global $user;
 		$query = db_select('housing_applicant_official_detail', 'haod');
+		$query->innerJoin('housing_applicant', 'ha','ha.housing_applicant_id = haod.housing_applicant_id');
 		$query->innerJoin('housing_online_application', 'hoa',
 		'hoa.applicant_official_detail_id = haod.applicant_official_detail_id');
 		$query->innerJoin('housing_ddo', 'hd',
@@ -1350,7 +1542,7 @@ function fetch_application_detail_verified_reject_list($online_application_id = 
 		$query->innerJoin('housing_process_flow', 'hpf','hpf.online_application_id = hoa.online_application_id');
 		$query->innerJoin('housing_allotment_status_master', 'hsm','hsm.status_id = hpf.status_id');
 		
-
+		$query->fields('ha', array());
 		$query->addField('hft', 'flat_type_id');
 		$query->addField('hft', 'flat_type');
 		$query->addField('hoa', 'online_application_id');
@@ -1391,7 +1583,7 @@ function fetch_application_detail_verified_reject_list($online_application_id = 
 		$query->addField('fm_cs', 'uri', 'uri_cs');
 		$query->addField('fm_licence', 'uri', 'uri_licence');
 
-		if($status == 'housing_sup_reject_1' || $status == 'housing_official_reject' || $status == 'housing_sup_reject_2')
+		if($status == 'housing_sup_reject_1' || $status == 'housing_official_reject' || $status == 'housing_sup_reject_2' || $status == 'housing_approver_reject_1' || $status == 'housing_approver_reject_2') //aded to two approverteject status by dg 03-11-2025
 		{
 			$query->addField('hpf','remarks');
 		}
@@ -1428,7 +1620,7 @@ function fetch_application_status_description($status_shortcode=''){
 	//echo $status_shortcode;die;
 	$query = db_select('housing_allotment_status_master', 'hasm');
 	$query->condition('hasm.short_code', $status_shortcode, '=');
-	$query->addField('hasm', 'status_description');
+	$query->Fields('hasm', array('short_code','status_description','applicant_show_status'));  //added by dg 26-02-2026
 	$query->addField('hasm', 'short_code');  //debaleena 09-08-2024
 	$result = $query->execute();  
 	$result = $result->fetchObject();
@@ -1541,7 +1733,22 @@ function reject_application($online_application_id = '', $rejected_status = '', 
 		->execute();
 		}
 		///end///
-		
+		/** Mail and SMS send start */
+		$user_info = get_userinfo_by_onlineapp_id($online_application_id);
+		$to = $user_info['mail'];
+		$subject = 'Application Rejected';
+		$name = 'RHE';
+
+		$message = 'Dear '.$user_info['applicant_name'].', your application for RHE has been rejected by competent authority. For more details, you may please log in to rhe.wb.gov.in
+	-Dept. of Housing, GoWB';
+
+		custom_mail_function($to, $subject, $message, $name);
+
+		$dest = $user_info['mobile_no'];
+		$template_id = '1107175508616693124';
+		custom_sms_function($dest, $message, $template_id);
+
+		/** End */		
 
 		drupal_set_message(t('Application Rejected successfully.'));
 		//drupal_goto('dashboard');
@@ -1661,6 +1868,25 @@ function generate_license($app_id = '',$page_status='',$status=''){
 			->execute();
 
 		drupal_set_message(t('License '.$license_no.' is generated for Application No.='.$result->application_no));
+
+		// user data fetched from get_userinfo_by_onlineapp_id() to send sms and mail to applicant 
+
+		/** Mail and SMS send start */
+		$user_info = get_userinfo_by_onlineapp_id($app_id); // common_application.module
+		$to = $user_info['mail'];
+		$name = 'RHE';
+		$subject = 'License Generated Successfully';	
+		$message = 'Dear '.$user_info['applicant_name'].', the Licence for your allotted RHE has been successfully generated. You may please log in to view or download the Licence.
+-Dept. of Housing, GoWB';
+		
+		custom_mail_function($to, $subject, $message, $name);
+
+		$dest = $user_info['mobile_no'];
+		$template_id = '1107175508672559576';
+		custom_sms_function($dest, $message, $template_id);
+
+		/** End */
+
 		drupal_goto('dashboard');
 
 

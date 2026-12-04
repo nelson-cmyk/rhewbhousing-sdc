@@ -35,10 +35,32 @@
 		
 		$flat_type_id = trim($occupant_rhe->flat_type_id);
 
+		$get_flat_status_id = get_flat_status_id($flat_id);  //added by dg 01-06-2026
+
 		if($result->rowCount() > 0 || $result_draft->rowCount() > 0) {
-			drupal_set_message('Occupant Entry Already Exist for '.$flat_no ,'error');
-			//drupal_goto('occupant_entry_done');
-		} else {
+			//added by dg 01-06-2026//
+			
+			if($get_flat_status_id == 2){
+				drupal_set_message('Occupant Entry Already Exist for '.$flat_no ,'error');
+			}else if($get_flat_status_id == 6){
+				drupal_set_message('This flat '.$flat_no.' is currently marked as Occupied but Unauthorized. No occupant entry can be assigned to this flat until its status is regularized and updated by the competent authority.', 'error');
+
+			}else if($get_flat_status_id == 7){
+				drupal_set_message('This flat '.$flat_no.' is currently marked as Allotted. No occupant entry can be assigned to this flat unless the existing allotment is cancelled or the flat status is updated by the competent authority.', 'error');
+
+			}
+		} else if($get_flat_status_id == 3){
+			drupal_set_message('This flat has been marked as Abandoned. Therefore, no applicant entry can be assigned or registered for '.$flat_no.' unless its status is revised by the competent authority.', 'error');
+
+		}else if($get_flat_status_id == 4){
+			drupal_set_message('This flat '.$flat_no.' is currently under Major Repair. No occupant entry can be assigned to this flat until the repair work is completed and its status is updated.', 'error');
+
+		}else if($get_flat_status_id == 5){
+			drupal_set_message('This flat '.$flat_no.' is currently under Minor Repair. No occupant entry can be assigned to this flat until the repair work is completed and its status is updated.', 'error');
+		}else if($get_flat_status_id == 8){
+				drupal_set_message('This flat '.$flat_no.' is currently marked as Other. Occupant entry cannot be assigned or registered against this flat.', 'error');
+
+		} else { //end by dg 01-06-2026//
 
 			$form['form_begin'] = array(
 				'#type' => 'markup',
@@ -944,8 +966,9 @@
 		$occupant_sts_entry = array();
 		db_update('housing_flat')
 			->fields(array(
-				'flat_status_id' => '2')
-			)
+				'flat_status_id' => '2', 
+				'modified_by_uid' => $user->uid
+			))
 			->condition('flat_id', $form_state['values']['flat_id'])
 			->execute();
 

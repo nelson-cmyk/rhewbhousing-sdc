@@ -42,6 +42,7 @@ jQuery(window).load(function () {
 
 jQuery(document).ready(function () {
 	var allotment_category = jQuery('#check_allotment_reason').val();
+	jQuery('#edit-document-upload > legend').attr('class', 'fieldset-legend').hide();
 	//alert(allotment_category);
 	if ((allotment_category != 'Transfer') && (allotment_category != 'Physically Handicaped Or Serious Illness') && (allotment_category != 'Officer on Transfer having earmarked Bungalow or Quater in their immediate previous posting')) {
 		jQuery('.form-item-extra-doc').hide();
@@ -51,46 +52,59 @@ jQuery(document).ready(function () {
 	jQuery('#check_allotment_reason').change(function () {
 		//alert('ok');
 		var allotment_category = jQuery(this).val();
-		//alert(allotment_category);
+		var $legend = jQuery('#edit-document-upload > legend');
+
+        $legend.find('.required-star').remove();
+		
 		if (allotment_category == 'Transfer') {
 			jQuery('.form-item-extra-doc').show();
-		} else if (allotment_category == 'Physically Handicaped or Serious Illness') {    //debaleena 30-07-2024
+			jQuery('#edit-document-upload > legend').attr('class', 'fieldset-legend').append(' <span class="required-star" style="color:red;font-weight:bold;">*</span>').show();
+		} else if (allotment_category == 'Physically Handicaped Or Serious Illness') {    //debaleena 30-07-2024
 			jQuery('.form-item-extra-doc').show();
+			jQuery('#edit-document-upload > legend').attr('class', 'fieldset-legend').append(' <span class="required-star" style="color:red;font-weight:bold;">*</span>').show();
 		} else if (allotment_category == 'Recommended') {									//debaleena 30-07-2024
 			jQuery('.form-item-extra-doc').show();
+			jQuery('#edit-document-upload > legend').attr('class', 'fieldset-legend').append(' <span class="required-star" style="color:red;font-weight:bold;">*</span>').show();
 		}else if (allotment_category == 'Single Earning Lady') {					//debaleena 30-07-2024
 			jQuery('.form-item-extra-doc').show();
+			jQuery('#edit-document-upload > legend').attr('class', 'fieldset-legend').append(' <span class="required-star" style="color:red;font-weight:bold;">*</span>').show();
 		}else if (allotment_category == 'Legal Heir') {					//debaleena 30-07-2024
 			jQuery('.form-item-extra-doc').show();
+			jQuery('#edit-document-upload > legend').attr('class', 'fieldset-legend').append(' <span class="required-star" style="color:red;font-weight:bold;">*</span>').show();
+		}else if (allotment_category == 'Judicial Officer On Transfer') {					//debaleena 18-09-2025
+			jQuery('.form-item-extra-doc').show();
+			jQuery('#edit-document-upload > legend').attr('class', 'fieldset-legend').append(' <span class="required-star" style="color:red;font-weight:bold;">*</span>').show();
 		}else {
 			jQuery('.form-item-extra-doc').hide();
+			jQuery('#edit-document-upload > legend').attr('class', 'fieldset-legend').hide();
+
 		}
 	});
 });
 
-jQuery(document).ajaxSuccess(function () {
-	var allotment_category = jQuery('#check_allotment_reason').val();
-	if ((allotment_category != 'Transfer') && (allotment_category != 'Physically Handicaped Or Serious Illness') && (allotment_category != 'Officer on Transfer having earmarked Bungalow or Quater in their immediate previous posting')) {
-		jQuery('.form-item-extra-doc').hide();
-	}
-	//alert('ok');
-	//jQuery('[name=reason]').change(function(){
-	jQuery('#check_allotment_reason').change(function () {
-		//alert('ok');
-		var allotment_category = jQuery(this).val();
-		if (allotment_category == 'Transfer') {
-			jQuery('.form-item-extra-doc').show();
-		} else if (allotment_category == 'Physically Handicaped Or Serious Illness') {
-			jQuery('.form-item-extra-doc').show();
-		} else if (allotment_category == 'Officer on Transfer having earmarked Bungalow or Quater in their immediate previous posting') {
-			jQuery('.form-item-extra-doc').show();
-		} else {
-			jQuery('.form-item-extra-doc').hide();
-		}
-	});
+// jQuery(document).ajaxSuccess(function () {
+// 	var allotment_category = jQuery('#check_allotment_reason').val();
+// 	if ((allotment_category != 'Transfer') && (allotment_category != 'Physically Handicaped Or Serious Illness') && (allotment_category != 'Officer on Transfer having earmarked Bungalow or Quater in their immediate previous posting')) {
+// 		jQuery('.form-item-extra-doc').hide();
+// 	}
+// 	//alert('ok');
+// 	//jQuery('[name=reason]').change(function(){
+// 	jQuery('#check_allotment_reason').change(function () {
+// 		//alert('ok');
+// 		var allotment_category = jQuery(this).val();
+// 		if (allotment_category == 'Transfer') {
+// 			jQuery('.form-item-extra-doc').show();
+// 		} else if (allotment_category == 'Physically Handicaped Or Serious Illness') {
+// 			jQuery('.form-item-extra-doc').show();
+// 		} else if (allotment_category == 'Officer on Transfer having earmarked Bungalow or Quater in their immediate previous posting') {
+// 			jQuery('.form-item-extra-doc').show();
+// 		} else {
+// 			jQuery('.form-item-extra-doc').hide();
+// 		}
+// 	});
 
 
-});
+// });
 
 
 

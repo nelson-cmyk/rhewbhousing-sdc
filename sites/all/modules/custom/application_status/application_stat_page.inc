@@ -60,7 +60,8 @@ function application_status_form($form,&$form_state) {
 		// $result = application_detail_fetch($online_application_id, trim($application_no)); // turned off by debaleena
 
 		//debaleena start 11-06-2024
-		$result = fetch_full_application_status(trim($application_no));
+		// $result = fetch_full_application_status(trim($application_no));
+		$result = fetch_full_application_status_updated(trim($application_no));   //added by dg 26-02-2026
 
 		//end
 		$rows =array();
@@ -79,8 +80,8 @@ function application_status_form($form,&$form_state) {
 		
 		 while($data = $result->fetchObject()) {
 			//print_r($data->status_description);die;
-			$fields[] = array('data' => $data->status_description, 'class' => array('text-align-c'));
-			$fields[] = array('data' => $data->created_at, 'class' => array('text-align-c'));
+			$fields[] = array('data' => $data->applicant_show_status, 'class' => array('text-align-c'));
+			$fields[] = array('data' => date('d/m/Y',strtotime($data->created_at)), 'class' => array('text-align-c'));
 			 /*if($flat_type_id != $data->flat_type_id){
 				$flat_type_id = $data->flat_type_id;
 				$data_arr = fetch_waiting_list($data->flat_type_id);

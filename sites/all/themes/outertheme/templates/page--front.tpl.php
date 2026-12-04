@@ -9,13 +9,13 @@
     </div>
     <div class="carousel-inner">
         <div class="carousel-item active">
-        <img src="<?= $base_root.$base_path ?>sites/all/themes/outertheme/images/banner-02.jpg" class="d-block w-100" alt="...">
+        <img src="<?= $base_root.$base_path ?>sites/all/themes/outertheme/images/homepage_banner_2.avif" class="d-block w-100" alt="...">
         </div>
         <div class="carousel-item">
-        <img src="<?= $base_root.$base_path ?>sites/all/themes/outertheme/images/banner-03.jpg" class="d-block w-100" alt="...">
+        <img src="<?= $base_root.$base_path ?>sites/all/themes/outertheme/images/homepage_banner_1.avif" class="d-block w-100" alt="...">
         </div>
         <div class="carousel-item">
-        <img src="<?= $base_root.$base_path ?>sites/all/themes/outertheme/images/banner-01.jpg" class="d-block w-100" alt="...">
+        <img src="<?= $base_root.$base_path ?>sites/all/themes/outertheme/images/homepage_banner_1.avif" class="d-block w-100" alt="...">
         </div>
     </div>
     <button class="carousel-control-prev" type="button" data-bs-target="#carouselExampleIndicators" data-bs-slide="prev">
@@ -41,8 +41,7 @@
                 <?php foreach ($front_page_items as $index => $item): ?>
                     <div class="carousel-item <?php print ($index === 0) ? 'active info' : ''; ?>" data-bs-interval="2000">
                     <div class="carousel-caption1 d-block">
-                        <h5 class="important-info-heading"><?php print $item['title']; ?></h5>
-                        <p class="important-info-text"><?php print $item['description']; ?></p>
+                        <h5 class="important-info-heading"><?php print $item['description']; ?></h5>
                     </div>
                     </div>
                 <?php endforeach; ?>

@@ -5,7 +5,7 @@ global $user, $user_role,$base_path,$base_root;
 ?>
 <div class="sidebar d-flex flex-column p-3" >
     <a href="<?= $base_root.$base_path ?>" class="d-flex flex-column align-items-center mb-5 text-center">
-        <img src="<?= $base_root.$base_path ?>sites/all/themes/housingtheme/images/wb-logo.png"  class="img-fluid" alt="e-Allotment of Rental Housing Estate">
+        <img src="<?= $base_root.$base_path ?>sites/all/themes/outertheme/images/WB_gov_logo_white.png"  class="img-fluid" alt="e-Allotment of Rental Housing Estate"><br>
         <div class="dashboard-logo">
             <div class="fs-5 fw-semibold lh-1">e-Allotment of Rental Housing Estate</div>
             <small>Housing Department <br/> Government of West Bengal</small>
@@ -36,14 +36,14 @@ global $user, $user_role,$base_path,$base_root;
 
       <?php }
 
-        if($user_role == 6 || $user_role == 7){ ?>
+        if($user_role == 6 || $user_role == 7 || $user_role == 10 || $user_role == 13  || $user_role == 17){ ?>
 
-        <!-- <li class="nav-item">
+        <li class="nav-item">
             <a href="<?= $base_root.$base_path.'auto-cancellation-list' ?>" class="nav-link ">
                 <i class="fa fa-calendar-times-o" aria-hidden="true"></i>
                 Auto Cancellation List
             </a>
-        </li> -->
+        </li>
 
         <?php }
 
@@ -61,11 +61,14 @@ global $user, $user_role,$base_path,$base_root;
                     <li class="nav-item">
                             <?= l('<i aria-hidden="true"></i> Unauthorised without HRMS ID','unauthorized-occupant-list-wohrms',array('html'=>true, 'attributes'=>array('class'=>array('nav-link')))); ?>
                     </li>
-                    
-                    
                 </ul>
-            </li> 
-
+            </li>
+            <li class="nav-item"> <!-- Added by Subham dt.10-11-2025 to display list of vacant flats in Sub Divion end ---->
+                <a href="<?= $base_root.$base_path.'vacany_list' ?>" class="nav-link ">
+                    <i class="fa fa-list" aria-hidden="true"></i>
+                    Vacancy List
+                </a>
+            </li> <!-- End ---->
             <?php // added by moumita on 26-06-2025 
             }
 
@@ -118,7 +121,7 @@ global $user, $user_role,$base_path,$base_root;
                 }else if($user_role == 13){  //added by debaleena 04-09-2024 // housing approver HA
                     $new_status = 'housing_sup_approved_1';
                     $next_status_app = 'housingapprover_approved_1';
-                    $next_status_rej = 'housingapprover_reject1';
+                    $next_status_rej = 'housing_approver_reject_1';
                 }
         //         else if($user_role == 6){ // housing official //secy_housing// HCA
         //             $new_status = 'allotted';
@@ -158,7 +161,7 @@ global $user, $user_role,$base_path,$base_root;
                 }else if($user_role == 13){// housing-Approver     //12-09-2024
                     $new_status = 'housing_sup_approved_2';
                     $next_status_app = 'housingapprover_approved_2';
-                    $next_status_rej = 'housingapprover_reject2';
+                    $next_status_rej = 'housing_approver_reject_2';
                 }
         ?>
         <li class="nav-item has-submenu">
@@ -227,7 +230,7 @@ global $user, $user_role,$base_path,$base_root;
             <ul class="submenu collapse">
                 <li class=""><?= l('New Allotment','view_allotment_details',array('html'=>true, 'attributes'=>array('class'=>array('nav-link')))); ?></li>
                 <li class=""><?= l('Vertical Shifting','view_vs_allotment_details',array('html'=>true, 'attributes'=>array('class'=>array('nav-link')))); ?></li>
-                 <li class=""><?= l('Category Shifting','view_cs_allotment_details',array('html'=>true, 'attributes'=>array('class'=>array('nav-link')))); ?></li>
+                <li class=""><?= l('Category Shifting','view_cs_allotment_details',array('html'=>true, 'attributes'=>array('class'=>array('nav-link')))); ?></li>
             </ul>
         </li>
         <li class="nav-item">
@@ -285,6 +288,8 @@ global $user, $user_role,$base_path,$base_root;
             <ul class="submenu collapse">
                 <li class=""><?= l('Generate License','generate-license',array('html'=>true, 'attributes'=>array('class'=>array('nav-link')))); ?></li>
                 <li class=""><?= l('View Generated Licenses','view-generated-license',array('html'=>true, 'attributes'=>array('class'=>array('nav-link')))); ?></li>
+                <li class=""><?= l('View Cancelled Licenses','view-cancelled-license',array('html'=>true, 'attributes'=>array('class'=>array('nav-link')))); ?></li>        <!-- added by subham dt.27-03-2026 -->
+                <li class=""><?= l('License Extension Request List','license-extension-list',array('html'=>true, 'attributes'=>array('class'=>array('nav-link')))); ?></li> <!-- added by subham dt.27-03-2026 -->
             </ul>
         </li>
         <!-----------------------27-08-2024 end----------------------------->
@@ -322,9 +327,13 @@ global $user, $user_role,$base_path,$base_root;
             </a>
             <ul class="submenu collapse">
                 <li class=""><?= l('Legacy Applicant Entry','existing_applicant_entry',array('html'=>true, 'attributes'=>array('class'=>array('nav-link')))); ?></li>
-               <li class=""><?= l('Legacy Applicant List (with HRMS ID)','view-legacy-applicant-list-whrms',array('html'=>true, 'attributes'=>array('class'=>array('nav-link')))); ?></li>
+                <li class=""><?= l('Legacy Applicant Entry For VS or CS','legacy-vs-cs',array('html'=>true, 'attributes'=>array('class'=>array('nav-link')))); ?></li>
+                <li class=""><?= l('Legacy Applicant List For VS (with HRMS ID)','legacy-vs-list-whrms',array('html'=>true, 'attributes'=>array('class'=>array('nav-link')))); ?></li>
+                <li class=""><?= l('Legacy Applicant List For VS (without HRMS ID)','legacy-vs-list-wohrms',array('html'=>true, 'attributes'=>array('class'=>array('nav-link')))); ?></li>
+                <li class=""><?= l('Legacy Applicant List For CS (with HRMS ID)','legacy-cs-list-whrms',array('html'=>true, 'attributes'=>array('class'=>array('nav-link')))); ?></li>
+                <li class=""><?= l('Legacy Applicant List For CS (without HRMS ID)','legacy-cs-list-wohrms',array('html'=>true, 'attributes'=>array('class'=>array('nav-link')))); ?></li>
+                <li class=""><?= l('Legacy Applicant List (with HRMS ID)','view-legacy-applicant-list-whrms',array('html'=>true, 'attributes'=>array('class'=>array('nav-link')))); ?></li>
                 <li class=""><?= l('Legacy Applicant List (without HRMS ID)','view-legacy-applicant-list-wohrms',array('html'=>true, 'attributes'=>array('class'=>array('nav-link')))); ?></li> <!-- < added by Subham dt.21-07-2025 > ----> 
-
             </ul>
         </li>
     <?php } ?>
@@ -369,6 +378,16 @@ global $user, $user_role,$base_path,$base_root;
             <li class=""><?= l('Add RHE Block','add_block',array('html'=>true, 'attributes'=>array('class'=>array('nav-link')))); ?></li>
         </ul>
         </li>
+
+        <?php
+            }
+            //sd end 20-06-2024
+        ?>
+
+        <?php 
+            // edited by moumita on 22-09-2024
+        if($user_role == 7 || $user_role == 8){
+        ?>
         <li class="nav-item has-submenu">
         <a class="nav-link" href="#">
             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" class="bi bi-person-vcard-fill" viewBox="0 0 16 16">
@@ -380,43 +399,77 @@ global $user, $user_role,$base_path,$base_root;
             </svg>
         </a>
         <ul class="submenu collapse">
-            <?php if($user_role == 7){?>
-                <li class=""><?= l('Occupant Data Entry (without HRMS)','rhewise_flatlist_draft',array('html'=>true, 'attributes'=>array('class'=>array('nav-link')))); ?></li>
-                <li class=""><?= l('Occupant Data Entry (with HRMS)','rhewise_flatlist',array('html'=>true, 'attributes'=>array('class'=>array('nav-link')))); ?></li>                
-            <?php }else if($user_role == 8){?>
-                <li class=""><?= l('Occupant Data Approve','rhewise_occupantlist',array('html'=>true, 'attributes'=>array('class'=>array('nav-link')))); ?></li> 
-            <?php }
-            ?>
-            <li class=""><?= l('Existing Occupant List (without HRMS)','rhewise_occupant_draft_list',array('html'=>true, 'attributes'=>array('class'=>array('nav-link')))); ?></li>
-            <li class=""><?= l('Existing Occupant List (with HRMS)','view-occupant-list',array('html'=>true, 'attributes'=>array('class'=>array('nav-link')))); ?></li>
+            <?php
+            if ($user_role == 7) { ?>
+                <li><?= l('Occupant Data Entry (without HRMS)', 'rhewise_flatlist_draft', ['html' => true, 'attributes' => ['class' => ['nav-link']]]); ?></li>
+                <li><?= l('Occupant Data Entry (with HRMS)', 'rhewise_flatlist', ['html' => true, 'attributes' => ['class' => ['nav-link']]]); ?></li>
+                <!-- This Link is for Division & Subdivision -->
+                <li><?= l('Existing Occupant List (without HRMS)', 'rhewise_occupant_draft_list', ['html' => true, 'attributes' => ['class' => ['nav-link']]]); ?></li>
+                <li><?= l('Existing Occupant List (with HRMS)', 'view-occupant-list', ['html' => true, 'attributes' => ['class' => ['nav-link']]]); ?></li>
+            <?php } else if ($user_role == 8) { ?>
+                <li><?= l('Occupant Data Approve', 'rhewise_occupantlist', ['html' => true, 'attributes' => ['class' => ['nav-link']]]); ?></li>
+                <!-- This Link is for Division & Subdivision -->
+                <li><?= l('Existing Occupant List (without HRMS)', 'rhewise_occupant_draft_list', ['html' => true, 'attributes' => ['class' => ['nav-link']]]); ?></li>
+                <li><?= l('Existing Occupant List (with HRMS)', 'view-occupant-list', ['html' => true, 'attributes' => ['class' => ['nav-link']]]); ?></li>
+            <?php } else if ($user_role == 6) { ?>
+                <!-- Changed by Moumita on 22-09-2025 -->
+                <!-- This Link is for other official users except Division & Subdivision -->
+                <li><?= l('Existing Occupant List (without HRMS)', 'existing-occupant-list-wohrms', ['html' => true, 'attributes' => ['class' => ['nav-link']]]); ?></li>
+                <li><?= l('Existing Occupant List (with HRMS)', 'existing-occupant-list-whrms', ['html' => true, 'attributes' => ['class' => ['nav-link']]]); ?></li>
+            <?php } ?>
         </ul>
         </li>
-
-        <?php
+        
+        
+        <?php        
             }
-            //sd end 20-06-2024
+        
         ?>
+
+        
+
+        
 
         <!-- <li class="nav-item">
             <?= l('Allotment','#',array('html' =>true, 'attributes' => array('class' => array('nav-link')))); ?>
         </li>  -->
-        <?php if($user_role == 11){   // by debaleena 13-09-2024?>
+        <?php if($user_role == 11 || $user_role == 7 || $user_role == 8 || $user_role == 6){   // by debaleena 13-09-2024,updated by dg 08-12-2025,for ddo,subdiv,div,competent auth(houing official)
+         if($user_role == 11 || $user_role == 7 || $user_role == 8){?>
         <li class="nav-item">
             <?= l('<i class="fa fa-list" aria-hidden="true"></i> Applicant List with Flat Possession','view-flat-possession-taken-ddo',array('html'=>true, 'attributes'=>array('class'=>array('nav-link')))); ?>
         </li>
         <li class="nav-item"> <!-- </Done by Subham 07-01-2025> -->
             <?= l('<i class="fa fa-share-square-o" aria-hidden="true"></i> Applicant List with Released Flats','view-flat-released-ddo',array('html'=>true, 'attributes'=>array('class'=>array('nav-link')))); ?>
         </li>
-        <?php } ?>
+        <li class="nav-item"> <!-- </Done by Subham 07-01-2025> -->
+            <?= l('<i class="fa fa-share-square-o" aria-hidden="true"></i> Applicant List with License Generation','view-license-generation-list',array('html'=>true, 'attributes'=>array('class'=>array('nav-link')))); ?>
+        </li>
+        <?php }else if($user_role == 6){?>
+        <li class="nav-item"> <!-- </Done by Subham 07-01-2025> -->
+            <?= l('<i class="fa fa-share-square-o" aria-hidden="true"></i> Applicant List with Released Flats','view-flat-released-ddo',array('html'=>true, 'attributes'=>array('class'=>array('nav-link')))); ?>
+        </li>
+        <?php } 
+         } ?>
 
 
 
-        <?php if($user_role == 6 || $user_role == 10 || $user_role == 13){   // by debaleena 13-09-2024?>
+        <?php if($user_role == 6 || $user_role == 10 || $user_role == 13 || $user_role == 17){   // by debaleena 13-09-2024
 
-
+           if($user_role != 6){ ?>
+               <li class="nav-item">     <!-- added b dg 14-11-2025-->
+                <a href="<?= $base_root.$base_path.'allotment_list' ?>" class="nav-link active#">
+                    <i class="fa fa-list" aria-hidden="true"></i>
+                    Allotment List
+                </a>
+            </li> 
+ 
+          <?php   } ?>
         <li class="nav-item has-submenu">
         <a class="nav-link" href="#">
-            <i class="fa fa-list" aria-hidden="true"></i> Occupant & Aplicant List
+            <i class="fa fa-list" aria-hidden="true"></i> Occupant & Applicant List
+            <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="currentColor" class="bi bi-chevron-down float-end mt-1" viewBox="0 0 16 16">
+            <path fill-rule="evenodd" d="M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708" />
+            </svg>
         </a>
         <ul class="submenu collapse">    
             <li class="nav-item">
@@ -429,7 +482,7 @@ global $user, $user_role,$base_path,$base_root;
                 <?= l('<i  aria-hidden="true"></i> Physical Applicant List (with HRMS)','view-legacy-applicant-list-whrms',array('html'=>true, 'attributes'=>array('class'=>array('nav-link')))); ?>
             </li>
             <li class="nav-item">
-                <?= l('<i  aria-hidden="true"></i> Physical Applicant List (without HRMS)','view-legacy-applicant-list-wohrms',array('html'=>true, 'attributes'=>array('class'=>array('nav-link')))); ?>
+               <?= l('<i  aria-hidden="true"></i> Physical Applicant List (without HRMS)','view-legacy-applicant-list-wohrms',array('html'=>true, 'attributes'=>array('class'=>array('nav-link')))); ?>
             </li>
             <!-- by subham 21-07-2025 -->
         </ul>
@@ -471,16 +524,118 @@ global $user, $user_role,$base_path,$base_root;
                 <li class=""><?= l('Treasury Estate Mapping List','estate-treasury-selection',array('html'=>true, 'attributes'=>array('class'=>array('nav-link')))); ?></li>
             </ul>
         </li>
-        <li class="nav-item">
-            <a href="<?= $base_root.$base_path.'flat-wise-user-info' ?>" class="nav-link active#">
-                <i class="fa fa-check" aria-hidden="true"></i>
-                Flat-HRMS User Tagging
+        <li class="nav-item has-submenu">
+            <a class="nav-link" href="#" title="DDO Management">
+                <svg class="w-6 h-6 text-gray-800 dark:text-white" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24">
+                    <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 15v3c0 .5523.44772 1 1 1h10M3 15v-4m0 4h9m-9-4V6c0-.55228.44772-1 1-1h16c.5523 0 1 .44772 1 1v3M3 11h11m-2-.2079V19m3-4h1.9909M21 15c0 1.1046-.8954 2-2 2s-2-.8954-2-2 .8954-2 2-2 2 .8954 2 2Z"/>
+                </svg> DDO Management
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-chevron-down float-end mt-1" viewBox="0 0 16 16">
+                <path fill-rule="evenodd" d="M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708" />
+                </svg>
+            </a>
+            <ul class="submenu collapse">
+                <li class=""><?= l('Add DDO Information','ddo-add',array('html'=>true, 'attributes'=>array('class'=>array('nav-link')))); ?></li>
+                <li class=""><?= l('DDO List','ddo-list',array('html'=>true, 'attributes'=>array('class'=>array('nav-link')))); ?></li>
+            </ul>
+        </li>
+        <li class="nav-item has-submenu">
+            <a class="nav-link" href="#">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" class="bi bi-check" viewBox="0 0 16 16">
+                <path d="M13.485 1.929a.75.75 0 0 1 1.06 1.06l-8.25 8.25a.75.75 0 0 1-1.06 0L1.454 7.457a.75.75 0 1 1 1.06-1.06L5.75 9.633l7.735-7.704z"/>
+            </svg>
+                User Tagging  
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-chevron-down float-end mt-1" viewBox="0 0 16 16">
+                <path fill-rule="evenodd" d="M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708" />
+                </svg>
+            </a>
+            <ul class="submenu collapse">
+                <li class=""><?= l('Flat-HRMS User Tagging','flat-wise-user-info',array('html'=>true, 'attributes'=>array('class'=>array('nav-link')))); ?></li>
+                <li class=""><?= l('Tagged User List','tagged-user-list/'.encrypt_url('tagged'),array('html'=>true, 'attributes'=>array('class'=>array('nav-link')))); ?></li>
+                <li class=""><?= l('Rejected User List','tagged-user-list/'.encrypt_url('reject'),array('html'=>true, 'attributes'=>array('class'=>array('nav-link')))); ?></li>
+            </ul>
+        </li>
+        <li class="nav-item">  
+            <a href="<?= $base_root.$base_path.'vacany_list' ?>" class="nav-link active#">
+                <i class="fa fa-list" aria-hidden="true"></i>
+                Vacancy List
             </a>
         </li> 
+        <li class="nav-item has-submenu">
+            <a class="nav-link" href="#">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" class="bi bi-database-add" viewBox="0 0 16 16">
+                <path d="M12.5 16a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7m.5-5v1h1a.5.5 0 0 1 0 1h-1v1a.5.5 0 0 1-1 0v-1h-1a.5.5 0 0 1 0-1h1v-1a.5.5 0 0 1 1 0"/>
+                <path d="M12.096 6.223A5 5 0 0 0 13 5.698V7c0 .289-.213.654-.753 1.007a4.5 4.5 0 0 1 1.753.25V4c0-1.007-.875-1.755-1.904-2.223C11.022 1.289 9.573 1 8 1s-3.022.289-4.096.777C2.875 2.245 2 2.993 2 4v9c0 1.007.875 1.755 1.904 2.223C4.978 15.71 6.427 16 8 16c.536 0 1.058-.034 1.555-.097a4.5 4.5 0 0 1-.813-.927Q8.378 15 8 15c-1.464 0-2.766-.27-3.682-.687C3.356 13.875 3 13.373 3 13v-1.302c.271.202.58.378.904.525C4.978 12.71 6.427 13 8 13h.027a4.6 4.6 0 0 1 0-1H8c-1.464 0-2.766-.27-3.682-.687C3.356 10.875 3 10.373 3 10V8.698c.271.202.58.378.904.525C4.978 9.71 6.427 10 8 10q.393 0 .774-.024a4.5 4.5 0 0 1 1.102-1.132C9.298 8.944 8.666 9 8 9c-1.464 0-2.766-.27-3.682-.687C3.356 7.875 3 7.373 3 7V5.698c.271.202.58.378.904.525C4.978 6.711 6.427 7 8 7s3.022-.289 4.096-.777M3 4c0-.374.356-.875 1.318-1.313C5.234 2.271 6.536 2 8 2s2.766.27 3.682.687C12.644 3.125 13 3.627 13 4c0 .374-.356.875-1.318 1.313C10.766 5.729 9.464 6 8 6s-2.766-.27-3.682-.687C3.356 4.875 3 4.373 3 4"/>
+            </svg>
+                Legacy Data  
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-chevron-down float-end mt-1" viewBox="0 0 16 16">
+                <path fill-rule="evenodd" d="M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708" />
+                </svg>
+            </a>
+            <ul class="submenu collapse">
+                <li class=""><?= l('Legacy Applicant Entry','existing_applicant_entry',array('html'=>true, 'attributes'=>array('class'=>array('nav-link')))); ?></li>
+                <li class=""><?= l('Legacy Applicant Entry For VS or CS','legacy-vs-cs',array('html'=>true, 'attributes'=>array('class'=>array('nav-link')))); ?></li>
+                <li class=""><?= l('Legacy Applicant List For VS (with HRMS ID)','legacy-vs-list-whrms',array('html'=>true, 'attributes'=>array('class'=>array('nav-link')))); ?></li>
+                <li class=""><?= l('Legacy Applicant List For VS (without HRMS ID)','legacy-vs-list-wohrms',array('html'=>true, 'attributes'=>array('class'=>array('nav-link')))); ?></li>
+                <li class=""><?= l('Legacy Applicant List For CS (with HRMS ID)','legacy-cs-list-whrms',array('html'=>true, 'attributes'=>array('class'=>array('nav-link')))); ?></li>
+                <li class=""><?= l('Legacy Applicant List For CS (without HRMS ID)','legacy-cs-list-wohrms',array('html'=>true, 'attributes'=>array('class'=>array('nav-link')))); ?></li>
+               <li class=""><?= l('Legacy Applicant List (with HRMS ID)','view-legacy-applicant-list-whrms',array('html'=>true, 'attributes'=>array('class'=>array('nav-link')))); ?></li>
+                <li class=""><?= l('Legacy Applicant List (without HRMS ID)','view-legacy-applicant-list-wohrms',array('html'=>true, 'attributes'=>array('class'=>array('nav-link')))); ?></li> <!-- < added by Subham dt.21-07-2025 > ----> 
+            </ul>
+        </li>
+        <li class="nav-item">
+            <a href="<?= $base_root.$base_path.'flat_type_waiting_list' ?>" class="nav-link active#">
+                <i class="fa fa-list" aria-hidden="true"></i>
+                Flat Type Wise Waiting List
+            </a>
+        </li> 
+        
+        
+        <?php
+
+        }  //vacancy list aded by dg 03-11-2025
+        
+        ?>
+        <?php
+        
+        $userrole_arr = array(6,7,8,10,13);
+
+        if(in_array($user_role, $userrole_arr, '===' )){
+            ?>
+           
+            <li class="nav-item"><?= l('<i class="fa fa-check" aria-hidden="true"></i>License Extension Request List','license-extension-list',array('html'=>TRUE, 'attributes' => array('class'=>array('nav-link')))) ?></li>
+            <li class="nav-item"><?= l('<i class="fa fa-bell" aria-hidden="true"></i> Notify For Flat Possession','notify-for-flat-possession',array('html'=>true, 'attributes'=>array('class'=>array('nav-link')))); ?></li> <!-- added by Moumita on 20-04-2026--> 
+            <li class="nav-item"><?= l('<i class="fa fa-close" aria-hidden="true"></i>View Cancelled Licenses','view-cancelled-license',array('html' => TRUE, 'attributes' => array('class'=>array('nav-link')))) ?></li> 
             <?php
+        }
+
+        if($user_role == 19){ // added by Moumita on 23-03-2026
+        ?>
+        <li class="nav-item has-submenu">
+            <a class="nav-link" href="#">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" class="bi bi-database-add" viewBox="0 0 16 16">
+                <path d="M12.5 16a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7m.5-5v1h1a.5.5 0 0 1 0 1h-1v1a.5.5 0 0 1-1 0v-1h-1a.5.5 0 0 1 0-1h1v-1a.5.5 0 0 1 1 0"/>
+                <path d="M12.096 6.223A5 5 0 0 0 13 5.698V7c0 .289-.213.654-.753 1.007a4.5 4.5 0 0 1 1.753.25V4c0-1.007-.875-1.755-1.904-2.223C11.022 1.289 9.573 1 8 1s-3.022.289-4.096.777C2.875 2.245 2 2.993 2 4v9c0 1.007.875 1.755 1.904 2.223C4.978 15.71 6.427 16 8 16c.536 0 1.058-.034 1.555-.097a4.5 4.5 0 0 1-.813-.927Q8.378 15 8 15c-1.464 0-2.766-.27-3.682-.687C3.356 13.875 3 13.373 3 13v-1.302c.271.202.58.378.904.525C4.978 12.71 6.427 13 8 13h.027a4.6 4.6 0 0 1 0-1H8c-1.464 0-2.766-.27-3.682-.687C3.356 10.875 3 10.373 3 10V8.698c.271.202.58.378.904.525C4.978 9.71 6.427 10 8 10q.393 0 .774-.024a4.5 4.5 0 0 1 1.102-1.132C9.298 8.944 8.666 9 8 9c-1.464 0-2.766-.27-3.682-.687C3.356 7.875 3 7.373 3 7V5.698c.271.202.58.378.904.525C4.978 6.711 6.427 7 8 7s3.022-.289 4.096-.777M3 4c0-.374.356-.875 1.318-1.313C5.234 2.271 6.536 2 8 2s2.766.27 3.682.687C12.644 3.125 13 3.627 13 4c0 .374-.356.875-1.318 1.313C10.766 5.729 9.464 6 8 6s-2.766-.27-3.682-.687C3.356 4.875 3 4.373 3 4"/>
+            </svg>
+                Legacy Data  
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-chevron-down float-end mt-1" viewBox="0 0 16 16">
+                <path fill-rule="evenodd" d="M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708" />
+                </svg>
+            </a>
+            <ul class="submenu collapse">
+                <li class=""><?= l('Legacy Applicant Entry','existing_applicant_entry',array('html'=>true, 'attributes'=>array('class'=>array('nav-link')))); ?></li>
+                <li class=""><?= l('Legacy Applicant Entry For VS or CS','legacy-vs-cs',array('html'=>true, 'attributes'=>array('class'=>array('nav-link')))); ?></li>
+                <li class=""><?= l('Legacy Applicant List For VS (with HRMS ID)','legacy-vs-list-whrms',array('html'=>true, 'attributes'=>array('class'=>array('nav-link')))); ?></li>
+                <li class=""><?= l('Legacy Applicant List For VS (without HRMS ID)','legacy-vs-list-wohrms',array('html'=>true, 'attributes'=>array('class'=>array('nav-link')))); ?></li>
+                <li class=""><?= l('Legacy Applicant List For CS (with HRMS ID)','legacy-cs-list-whrms',array('html'=>true, 'attributes'=>array('class'=>array('nav-link')))); ?></li>
+                <li class=""><?= l('Legacy Applicant List For CS (without HRMS ID)','legacy-cs-list-wohrms',array('html'=>true, 'attributes'=>array('class'=>array('nav-link')))); ?></li>
+                <li class=""><?= l('Legacy Applicant List (with HRMS ID)','view-legacy-applicant-list-whrms',array('html'=>true, 'attributes'=>array('class'=>array('nav-link')))); ?></li>
+                <li class=""><?= l('Legacy Applicant List (without HRMS ID)','view-legacy-applicant-list-wohrms',array('html'=>true, 'attributes'=>array('class'=>array('nav-link')))); ?></li> 
+            </ul>
+        </li>
+        
+        <?php
 
         }
-        
         ?>
 
         <?php if($user_role != 4 && $user_role != 11 ){ ?>

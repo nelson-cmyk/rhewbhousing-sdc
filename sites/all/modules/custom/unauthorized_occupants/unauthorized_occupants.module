@@ -72,6 +72,24 @@
 			'access arguments' => array('administer Unauthorised Occupant List')
 		);
 		/*End 10-07-2025*/
+
+		/* Added by Subham 19-12-2025 */
+		$items['unauthorized-occupant-list-whrms-pdf/%/%/%'] = array(
+			'title' => 'Unauthorised Occupant List PDF (with HRMS ID)',
+			'page callback' => 'unauthorised_occupant_list_whrms_pdf_gen',
+			'page arguments' => array(1,2,3),
+			'file' => 'include/unauthorised_occupant_list_pdf.inc',
+			'access arguments' => array('administer Unauthorised Occupant List')
+		);
+		
+		$items['unauthorized-occupant-list-wohrms-pdf/%/%/%'] = array(
+			'title' => 'Unauthorised Occupant List PDF (without HRMS ID)',
+			'page callback' => 'unauthorised_occupant_list_wohrms_pdf_gen',
+			'page arguments' => array(1,2,3),
+			'file' => 'include/unauthorised_occupant_list_pdf.inc',
+			'access arguments' => array('administer Unauthorised Occupant List')
+		);
+		/* End */
 		
 		return $items;
 		

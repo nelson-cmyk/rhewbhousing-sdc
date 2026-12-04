@@ -286,35 +286,33 @@ jQuery(document).ready(function(){
 
 
 /* added by dg because of getting error for previous code */ 
-jQuery(document).ready(function () {
-  // Ensure the Drupal settings object exists and contains the expected date
-  if (Drupal.settings && Drupal.settings.application_status_check && Drupal.settings.application_status_check.date_only) {
+jQuery(document).ready(function ($) {
+  if (
+    typeof Drupal !== "undefined" &&
+    Drupal.settings.application_status_check &&
+    Drupal.settings.application_status_check.current_date &&
+    Drupal.settings.application_status_check.extension_upto_date
+  ) {
 
-    var minDateStr = Drupal.settings.application_status_check.date_only; // e.g., '2025-05-06'
-    
-    // Convert 'yyyy-mm-dd' to Date object
-    var parts = minDateStr.split('-');
-    var minDateObj = new Date(parts[0], parts[1] - 1, parts[2]); // Month is 0-based
+    // Min date (date_only)
+    var minDateStr = Drupal.settings.application_status_check.current_date;
+    var minParts = minDateStr.split('-');
+    var minDateObj = new Date(minParts[0], minParts[1] - 1, minParts[2]);
 
-    var maxDateObj = new Date(minDateObj);
-    maxDateObj.setDate(minDateObj.getDate() + 14); // Add 14 days to minDate
+    // Max date (extension_upto_date)
+    var maxDateStr = Drupal.settings.application_status_check.extension_upto_date;
+    var maxParts = maxDateStr.split('-');
+    var maxDateObj = new Date(maxParts[0], maxParts[1] - 1, maxParts[2]);
 
-    // Initialize the datepicker
-    jQuery("#edit-extension").datepicker({
+    $("#edit-extension").datepicker({
       dateFormat: "dd/mm/yy",
-      minDate: minDateObj,
-      maxDate: maxDateObj,
       changeMonth: true,
       changeYear: true,
-	//   yearRange: `${minDateObj.getFullYear()}:${maxDateObj.getFullYear()}`,
-      yearRange: "-0:+70",
+      minDate: minDateObj,
+      maxDate: maxDateObj,
       autoSize: true
     });
-    
-  } 
-//   else {
-//     console.error("Required Drupal setting 'application_status_check.date_only' is missing.");
-//   }
+  }
 });
 /* end */
 
@@ -336,17 +334,16 @@ jQuery(document).ready(function () {
 // 	});
 // });
 
-// jQuery(document).ready(function(){
-// 	jQuery("#edit-extension").datepicker({
-// 	dateFormat: "dd/mm/yy",
-// 	minDate: '0',
-// 	maxDate: '14',
-// 	changeMonth: true,
-// 	changeYear: true,
-// 	yearRange: "-0:+70",
-// 	autoSize: true
-// });	
-// });
+jQuery(document).ready(function(){  //by dg 07-12-2025
+	jQuery("#edit-extension-license").datepicker({
+	dateFormat: "dd/mm/yy",
+	changeMonth: true,
+	changeYear: true,
+	yearRange: "-0:+70",
+	autoSize: true,
+	minDate: +1, // Set minDate to tomorrow
+});	
+});
 
 //end///
 

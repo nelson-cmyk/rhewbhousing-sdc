@@ -35,6 +35,14 @@ function user_sso_login_menu() {
         'type'             => MENU_CALLBACK,
         'delivery callback' => 'drupal_json_output', // Ensures JSON response
     );
+
+	// check api response data from HRMS
+	$items['get-test-info'] = array(
+		'title' 		  => 'Get Test Info',
+        'page callback'    => 'get_test_info',
+		'page arguments' => array(1,2),
+        'access arguments'  => array('access content'),
+    );
 	
 	
 	return $items;
@@ -184,9 +192,9 @@ function customJsonValidator($data) {
 
 function getHRMSUserData($hrmsID= NULL)
 {
-	$userDataArr = array();
+	$userDataArr = array(); 
 	if (!empty($hrmsID)) { 
-		$userDataJson = fetchHRMSUserAPIData($hrmsID); //print_r($userDataJson); die;
+		$userDataJson = fetchHRMSUserAPIData($hrmsID); // echo $hrmsID; echo $userDataJson; die('Under Maintenance222');
 		if(!empty($userDataJson) && customJsonValidator($userDataJson)){
 			$userDataArrTemp = json_decode($userDataJson,true); 
 			if (isset($userDataArrTemp['resp']['status']) && !empty($userDataArrTemp['resp']['status']) && strtolower($userDataArrTemp['resp']['status']) == 's') {
@@ -197,7 +205,7 @@ function getHRMSUserData($hrmsID= NULL)
 				$userDataArr = $userDataArrTemp['resp']['data'];
 				$userDataArr = json_decode(decrypt($userDataArr),true); 
 				$userDataArr = $userDataArr[0];
-				// print_r($userDataArr);die;
+				// print_r($userDataArr);die('Under Maintenance');
 			}else{
 				exit('User data Fetch error.');
 			}
@@ -208,10 +216,19 @@ function getHRMSUserData($hrmsID= NULL)
 #1999002754,1995002970,1981000029
 function fetchHRMSUserAPIData($hrmsID= NULL)
 {
+	// echo "Under Maintenance";die;
+
 	if (!empty($hrmsID)) {
 		$ch = curl_init();
-		$url="http://172.17.2.53/hrms-External/housing/fetchEmployeeDetails";
+		// $url="http://172.17.2.53/hrms-External/housing/fetchEmployeeDetails";
+		// $url = 'https://uat.wbifms.gov.in/hrms-External/housing/fetchEmployeeDetails';
+		// $url = 'https://wbifms.gov.in/hrms-External/housing/fetchEmployeeDetails';
 		// $url="https://www.google.co.in";
+
+
+		// using VIP at live server
+		$url = 'https://172.17.2.45/hrms-External/housing/fetchEmployeeDetails';
+
 		// echo 'hitting curl url';die;
 
 		$data = array("req" => array ("hrmsId" => $hrmsID));
@@ -224,14 +241,14 @@ function fetchHRMSUserAPIData($hrmsID= NULL)
 		curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
 		curl_setopt($ch, CURLOPT_HTTPHEADER, array('Content-Type: application/json'));
 		curl_setopt($ch, CURLOPT_SSL_VERIFYPEER,false);
-		//curl_setopt($ch, CURLOPT_SSL_VERIFYHOST,2);
+		curl_setopt($ch, CURLOPT_SSL_VERIFYHOST,0); // uncommant this on live server
 		if (curl_errno($ch)) {
 			echo 'Curl error: ' . curl_error($ch);die;
 			return false;
 		}
 		else {
 			$curl_output =curl_exec($ch);
-			//echo 'curl returns' . $curl_output;die;
+			// echo 'curl returns' . $curl_output;die;
 		}
 		curl_close($ch);
 		//save_sms_data($item,$curl_output);
@@ -249,4 +266,14 @@ function get_api_key(){
     
     drupal_json_output(['key' => $api_key]);
     drupal_exit();
+}
+
+function get_test_info($param = '', $param2 = '') {
+
+	$hrsmId = trim($param); 
+
+	$userdata = getHRMSUserData($hrsmId);
+
+	echo '<pre>'; print_r($userdata); echo '</pre>'; die;
+
 }

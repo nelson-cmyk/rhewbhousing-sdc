@@ -30,7 +30,7 @@
                 </div>
                 <div class="col-md-4 text-end ftr-link">
                     <p>
-                        <a href="./contact.html">Contact</a> &nbsp;|&nbsp;
+                        <a href="contact-us">Contact</a> &nbsp;|&nbsp;
                         <a href="#">Site Map</a> &nbsp;|&nbsp;
                         <a href="#">Privacy Policy</a> &nbsp;|&nbsp;
                         <a href="#">Disclaimer</a></p>

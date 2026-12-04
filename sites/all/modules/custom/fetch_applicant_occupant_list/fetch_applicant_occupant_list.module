@@ -194,6 +194,7 @@ function fetch_existing_occupant_list() {
         $query->addField('haod', 'hrms_id');
         $query->addField('u', 'status');
         $query->addField('haod', 'uid');
+        $query->fields('hoa', ['online_application_id', 'allow_new_application']);
 
         $result =$query->execute();
         
@@ -205,6 +206,7 @@ function fetch_existing_occupant_list() {
         $header['Flat Type'] = array('data' => 'Flat Type');
         $header['Approval Status'] = array('data' => 'Approval Status');
         $header['Details'] = array('data' => 'Details');
+        $header['Action'] = array('data' => 'Action');
 
         $rows =array();
         $output = '';
@@ -212,6 +214,30 @@ function fetch_existing_occupant_list() {
     
     while($data = $result->fetchObject()) {
         $fields = array();
+
+        // added by Moumita on 18-06-2026
+        // check if the user is allowed to apply for new application or not
+        $query_app_id = db_select('housing_online_application', 'hoa');
+        $query_app_id->fields('hoa', ['online_application_id','allow_new_application']);
+        $query_app_id->innerJoin('housing_applicant_official_detail', 'haod', 'hoa.applicant_official_detail_id = haod.applicant_official_detail_id');
+        $query_app_id->condition('haod.hrms_id', $data->hrms_id, '=');
+        $query_app_id->condition('hoa.allow_new_application', 1, '=');
+        $app_id_result = $query_app_id->execute();
+        $allow_application_data = $app_id_result->fetchObject();
+        
+        
+
+        if(!empty($allow_application_data)){
+            $allow_new_application = 'Already Allowed';
+            $url_allow = '#';
+            $class_allow = 'btn-secondary';
+            $status_description = ' (New Application Allowed)';
+        }else{
+            $allow_new_application = 'Allow To Apply New Application';
+            $url_allow = 'allow-new-application/'. encrypt_url($data->hrms_id).'/hrms';
+            $class_allow = 'btn-primary';
+            $status_description = '';
+        }
   
         $fields[] = $serialNumber;
         $fields[] = $data->applicant_name;
@@ -219,9 +245,9 @@ function fetch_existing_occupant_list() {
         $fields[] = $data->estate_name;
         $fields[] = $data->flat_type;
         if($data->status == 0){
-            $fields[] = 'Pending Approval at Division Level';
+            $fields[] = 'Pending Approval at Division Level'. $status_description;
         }else{
-            $fields[] = 'Approved by Division';
+            $fields[] = 'Approved by Division'. $status_description;
         }
         $fields[] = l(
         'View Details',
@@ -230,8 +256,9 @@ function fetch_existing_occupant_list() {
             'html'=>TRUE,
             'attributes'=> array('class'=>array('btn bg-success btn-sm px-4 rounded-pill text-white fw-bolder')),
         ));	
-        $serialNumber++;
+        $fields[] = l($allow_new_application,$url_allow, array('html'=>TRUE,'attributes'=> array('class'=>array('btn fa fa-check btn-sm px-4 rounded-pill text-white fw-bolder', $class_allow)),));
 
+        $serialNumber++;
         $rows[] = $fields;
         
     }

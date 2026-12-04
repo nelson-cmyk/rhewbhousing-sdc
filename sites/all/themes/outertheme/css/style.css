@@ -85,14 +85,15 @@ a:hover {
     height: 100%;
 }
 
+/* updated by sangita 12/05/26 */
 .admin-login-top-bg h2 {
     font-size: 21px !important;
-    margin-top: 25px !important;
+    margin-top: 10px !important;
     background: #127dcf;
     background: linear-gradient(to right, #5360ee 0%, #5f6fe3 30%, #0e99bc 80%, #20bbe2 100%);
     background-clip: border-box;
     background-clip: text;
-    -webkit-text-fill-color: transparent;
+    -webkit-text-fill-color: cornflowerblue;
     font-weight: 600;
     line-height: 30px;
 }
@@ -130,7 +131,8 @@ a:hover {
     -webkit-border-radius: 24px !important;
     border-radius: 24px !important;
     -webkit-border-radius: 24px !important;
-    border-radius: 24px -webkit-border-radius: 24px !important;
+    border-radius: 24px ;
+    -webkit-border-radius: 24px !important;
     border: none;
     padding: 10px 20px !important;
 }
@@ -1719,7 +1721,23 @@ button.swiper-pagination-bullet {
     display: none;
 }
 
+/* Added on 29-08-2025 By Sangita*/
 
+.bg-banner{
+    background: url(../images/rhe_tab_banner2.webp) no-repeat center;
+    /* background: url(../images/rhe_tab_banner1.png) no-repeat center; */
+    background-size: cover;
+    height: 20vh;
+    width: 100%;
+    position: relative;
+}
+.abt-dept-heading2 {
+    background: linear-gradient(to right, #2286e8 -12%, #64d154 48%);
+    -webkit-text-fill-color: transparent;
+    -webkit-background-clip: text;
+}
+
+/* End Sangita */
 @-webkit-keyframes swiper-preloader-spin {
     100% {
         -webkit-transform: rotate(360deg);
@@ -1732,3 +1750,63 @@ button.swiper-pagination-bullet {
     }
 }
 
+ /* Added by Subham 08-12-2025 */
+.contact-info {
+  display: flex;
+  align-items: center;
+  gap: 15px;   
+  font-size: 16px;
+  font-weight: 600;
+  flex-wrap: nowrap; 
+}
+
+.contact-note {
+  font-size: 15px;
+  color: #444;
+  flex-shrink: 0;   
+  margin-right: 15px;
+}
+
+.contact-item {
+  display: flex;
+  align-items: center;
+  color: #f00d05 !important;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+
+.contact-item svg {
+  margin-right: 8px;
+  flex-shrink: 0;    
+}
+
+.contact-item:hover{
+    color: #070707 !important;
+    text-decoration: underline !important;
+}
+/* End */
+
+/* updated by sangita 12/05/26 */
+.Admin_Sign {
+    background: #fff !important;
+    color: #127dcf;
+    width: 470px;
+    margin-left: auto;
+    margin-right: auto;
+    padding: 5px 30px 30px 30px;
+    margin-bottom: 1px;
+    background: #fff;
+    color: #127dcf;
+    width: 470px;
+    padding: 5px 30px 30px 30px;
+    margin-bottom: 1px;
+    font-size: 21px !important;
+    margin-top: 10px !important;
+    background: #127dcf;
+    background: linear-gradient(to right, #5360ee 0%, #5f6fe3 30%, #0e99bc 80%, #20bbe2 100%);
+    background-clip: border-box;
+    background-clip: text;
+    font-weight: 600;
+    line-height: 30px;
+}

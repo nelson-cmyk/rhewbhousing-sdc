@@ -2,10 +2,19 @@
     global $user, $base_root, $base_path;
     // check hrms exist in user-tagging table
     $checkExist = 0;
-    $query = db_query("select housing_user_tagging_id from housing_user_tagging where hrms_id= '".$user->name."'");
+    $query = db_query("select housing_user_tagging_id, flag, status,remarks from housing_user_tagging where hrms_id= '".$user->name."'");
     $result = $query->fetchObject(); 
+    $msg = '';
     if(!empty($result)){
         $checkExist = 1;
+        if($result->flag =='reject'){
+            $checkExist = 0;
+            $msg = '<div class="mb-2">
+                        <small class="alert alert-warning d-flex align-items-center justify-content-between sparkle-notice" role="alert">
+                            Your user tagging request has been rejected. Comment by the Housing Department: '.$result->remarks.'
+                        </small>
+                    </div>';
+        }
     }else{
         $checkExist = 0;
     }
@@ -36,6 +45,9 @@
                 <h6 class = "">
                     <b class="text-danger">Continue to Dashboard for Fresh Online Application & Related Activities
                     <?php echo l('Click to Continue','dashboard', array('html'=>true,'attributes'=>array('class'=>array('btn btn-success btn-sm'), 'id' => 'my-button' ))); ?></b>
+                </h6>
+                <h6>
+                    <b><?php echo $msg ?></b>
                 </h6>
             </div>
             <div class="pt-5">

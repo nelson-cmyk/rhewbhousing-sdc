@@ -2,6 +2,7 @@
 
 	function fetch_cs_app_status($status){
 	 	global $user;
+	 	//echo $a = max_cs_application_id($status);die;
 	 	$query = db_select('housing_cs_application', 'hca');
 		$query->fields('hoa', array('status','online_application_id'));
 		$query->join('housing_online_application', 'hoa', 'hca.online_application_id = hoa.online_application_id');
@@ -18,11 +19,27 @@
 	
 /* fetch application detail*/
  function fetch_cs_data(&$form){
-	
-	 $online_application_id = max_cs_application_id(array('reject','cancel'));
+	// $online_application_id = max_cs_application_id(array('reject','cancel'));
+	 $online_application_id = max_cs_application_id(array('ddo_rejected_1',
+					'housing_sup_reject_1',
+					'housing_approver_reject_1',
+					'housing_official_reject',
+					'applicant_reject',
+					'ddo_rejected_2',
+					'housing_sup_reject_2',
+					'housing_approver_reject_2',
+					'offer_letter_cancel'));
 	 $form['prrsonal_info']['online_cs_id']['#default_value'] = trim($online_application_id);
 	 if($online_application_id == 0){
-		 $online_application_id = max_online_application_id(array('reject','cancel'));
+		 $online_application_id = max_online_application_id(array('ddo_rejected_1',
+					'housing_sup_reject_1',
+					'housing_approver_reject_1',
+					'housing_official_reject',
+					'applicant_reject',
+					'ddo_rejected_2',
+					'housing_sup_reject_2',
+					'housing_approver_reject_2',
+					'offer_letter_cancel'));
 		 if($online_application_id == 0){
 			display_applicant_official_info_first_time($form);
 		 }
@@ -55,10 +72,28 @@
    
    /* fetch application detail*/
  function fetch_cs_data1(&$form){
-	 $online_application_id = max_cs_application_id(array('reject','cancel'));
+	// $online_application_id = max_cs_application_id(array('reject','cancel'));
+	 $online_application_id = max_cs_application_id(array('ddo_rejected_1',
+					'housing_sup_reject_1',
+					'housing_approver_reject_1',
+					'housing_official_reject',
+					'applicant_reject',
+					'ddo_rejected_2',
+					'housing_sup_reject_2',
+					'housing_approver_reject_2',
+					'offer_letter_cancel'));
 	 $form['prrsonal_info']['online_cs_id']['#default_value'] = trim($online_application_id);
 	 if($online_application_id == 0){
-		 $online_application_id = max_online_application_id(array('reject','cancel'));
+		// $online_application_id = max_online_application_id(array('reject','cancel'));
+		 $online_application_id = max_online_application_id(array('ddo_rejected_1',
+					'housing_sup_reject_1',
+					'housing_approver_reject_1',
+					'housing_official_reject',
+					'applicant_reject',
+					'ddo_rejected_2',
+					'housing_sup_reject_2',
+					'housing_approver_reject_2',
+					'offer_letter_cancel'));
 	 }
 	 else{
 	 	$query = db_select('housing_cs_application', 'hca');

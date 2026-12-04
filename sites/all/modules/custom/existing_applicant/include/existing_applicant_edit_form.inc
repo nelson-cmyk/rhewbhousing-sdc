@@ -2,6 +2,8 @@
 
 	function existing_applicant_edit_form($form, &$form_state, $online_application_id = '') {
 
+		global $base_root, $base_path;
+
 		$online_application_id = decrypt_url($online_application_id);
 		
 		if (!empty($online_application_id) && is_numeric($online_application_id)) {
@@ -15,7 +17,7 @@
 			$query->condition('hoa.online_application_id', $online_application_id);
 			$query->fields('ha', array());
 			$query->fields('haod', array());
-			$query->fields('hnaa', array('allotment_category'));
+			$query->fields('hnaa', array('allotment_category','extra_doc','extra_doc_path'));
 			$query->fields('hoa', array());
 			$query->fields('u', array('mail'));
 			$query->fields('hd', array('ddo_designation','district_code'));
@@ -645,8 +647,8 @@
 						  'message' => '',
 						), 
 			 ),
-			'#required' => TRUE,
-			'#validated' => TRUE,
+			//'#required' => TRUE,
+			//'#validated' => TRUE,
 			'#prefix' => '<div class="row"><div class="col-md-6"><div class="form-floating">',
 			'#suffix' => '</div></div>',
 		);
@@ -670,8 +672,8 @@
 						 ),
 			 ),
 			//'#default_value' => $designation,
-			'#required' => TRUE,
-			'#validated' => TRUE,
+			//'#required' => TRUE,
+			//'#validated' => TRUE,
 			'#prefix' => '<div id="replace_designation" class="col-md-6"><div class="form-floating">',
 			'#suffix' => '</div></div>',
 		);
@@ -719,7 +721,7 @@
 			'#validated' => TRUE,
 			'#prefix' => '<div id="replace_allotment_category" class="col-md-6"><div class="form-floating">',
 			'#suffix' => '</div></div></div>',
-			'#attributes' => array('class' => array('form-control')),
+			'#attributes' => array('class' => array('form-control'),'id' => 'check_allotment_reason'),
 		 );
 		 
 		 $form['allotment_reason']['doa'] = array(
@@ -739,10 +741,10 @@
 			'#type' => 'textfield',
 			'#default_value' => $data->computer_serial_no,
 			'#required' => TRUE,
-			'#element_validate' => array('element_validate_numeric_positive'),
+			//'#element_validate' => array('element_validate_numeric_positive'),
 			'#prefix' => '<div id="computr_serial_no" class="col-md-4"><div class="form-floating">',
 			'#suffix' => '</div></div>',
-			'#attributes' => array('class' => array('numeric_positive form-control'), 'readonly' => 'readonly'),
+			'#attributes' => array('class' => array('form-control'), 'readonly' => 'readonly'),
 		);
 		/* added by debaleena 01-08-2024 */   
 		$form['allotment_reason']['confirm_computer_serial_no'] = array(
@@ -782,8 +784,67 @@
 		
 		/* end */
 
+		$form['document_upload']['file_markup'] = array(
+            '#type' => 'markup',
+            '#markup' => '<div class="row">'
+
+        );
+
+        if (!empty($data->extra_doc_path)) {
+			// $file_url = file_create_url($data->extra_doc_path);
+
+			$file_url = $base_root.$base_path.$data->extra_doc_path;
+
+			$img_url = l(
+			    '<span class="btn bg-light btn-sm fa fa-file-pdf-o text-black rounded" style="font-size:20px; display:flex; justify-content:center; align-items:center; width: 30px; height: 30px; margin: 0 auto;"></span>',
+			    $file_url,
+			    array('html' => TRUE, 'attributes' => array('target' => '_blank'))
+			);
+		} else {
+		    $img_url = '<div style="text-align: center;"><span style="font-size: 0.8em; color: #666;">File not available to download</span></div>';
+		}
+
+
+        $form['document_upload']['file_show'] = array(
+            '#type' => 'markup',
+            '#markup' => '<div class="col-md-6">Already Uploaded File :'.$img_url.'</div>'
+        );
 		
-		$form['allotment_reason']['remarks'] = array(
+        
+        $form['document_upload']['extra_doc'] = array(
+            '#title' => t('Upload Allotment Reason Supporting Document') ,
+            '#type' => 'managed_file',
+            '#description' => t('<b>Allowed Extension: pdf<br>Maximum File Size: 1 MB</b>') ,
+            '#progress_message' => t('Please wait...') ,
+            //'#progress_indicator' => 'bar',
+            //'#default_value' => variable_get('Upload File', '') ,
+            //'#theme' => 'common_application_thumb_upload',
+            '#upload_validators' => array(
+                'file_validate_extensions' => array(
+                    "pdf"
+                ) ,
+                //'file_validated_size' => array(MAX_FILE_SIZE*1024*1024),
+            ) ,
+            '#upload_location' => 'public://doc/extra_doc/',
+            //'#required' => TRUE,
+            //'#validated' => TRUE,
+            '#prefix' => '<div id="extra_doc" class="col-md-6">',
+            '#suffix' => '</div>',
+            '#process' => array(
+                'new_application_element_process'
+            ) ,
+
+        );
+
+
+        $form['document_upload']['file_markup_end'] = array(
+            '#type' => 'markup',
+            '#markup' => '</div>'
+
+        );
+
+		
+		$form['allotment_remarks']['remarks'] = array(
 			'#title' => t('Remarks'),
 			'#type' => 'textarea',
 			'#default_value' => $data->remarks,
@@ -931,7 +992,7 @@
 	
 	function existing_applicant_edit_form_submit($form, &$form_state) {
 		
-		
+		global $user;
 		$computer_serial_no = trim($form_state['values']['computer_serial_no']);
 		$confirm_computer_serial_no = trim($form_state['values']['confirm_computer_serial_no']);
 
@@ -1073,7 +1134,11 @@
 			if($form_state['values']['office_phone_no'] != '')
 				$app_off_detail_arr['office_phone_no']  =  trim($form_state['values']['office_phone_no']);
 			
-			$app_off_detail_arr['ddo_id']  =   trim($form_state['values']['designation']);
+			//$app_off_detail_arr['ddo_id']  =   trim($form_state['values']['designation']);
+			$designation = trim($form_state['values']['designation']); //by dg 27-08-2025
+			if ($designation !== '') {
+			    $app_off_detail_arr['ddo_id'] = (int) $designation;
+			}
 			//$app_off_detail_arr['housing_applicant_id'] = $housing_applicant_id;
 			
 			// echo "<pre>";print_r($app_off_detail_arr);
@@ -1107,6 +1172,41 @@
 			$new_allotment_app_arr['flat_type_id'] = fetch_rhe_flat_id(trim($form_state['values']['rhe_flat_type']));
 			$new_allotment_app_arr['allotment_category']  =  trim($form_state['values']['reason']);
 			// echo "<pre>";print_r($new_allotment_app_arr);die;
+
+
+
+			/*  added on 14-10-2025 by dg & moumita*/
+
+			if(trim($form['allotment_reason']['reason']['#value']) == 'Transfer' || trim($form['allotment_reason']['reason']['#value']) == 'Physically Handicaped Or Serious Illness' || trim($form['allotment_reason']['reason']['#value']) == 'Recommended' || trim($form['allotment_reason']['reason']['#value']) == 'Single Earning Lady' || trim($form['allotment_reason']['reason']['#value']) == 'Legal Heir') {
+			
+				if($form_state['values']['extra_doc'] != 0){
+					// file exists
+					$file_extra_doc = file_load($form_state['values']['extra_doc']);
+
+					// print_r($file_extra_doc); die;
+					
+					if($file_extra_doc->status == 0)
+					{ 
+						$file_extra_doc->status = FILE_STATUS_PERMANENT;
+						file_save($file_extra_doc);
+						file_usage_add($file_extra_doc, 'new_application', 'Allotment Reason Supporting Document', $user->uid);
+						
+						$new_allotment_app_arr['extra_doc']  =  $file_extra_doc->fid;
+						$uri = explode('/', $file_extra_doc->uri);
+						$new_allotment_app_arr['extra_doc_path']  =  $uri[2].'/'.$uri[3].'/'.$uri[4];
+					}
+				}
+			} else {
+				if($form_state['values']['extra_doc'] == 0) {
+					$new_allotment_app_arr['extra_doc'] = NULL;
+				}
+			}
+			
+
+
+
+			/*END*/
+
 
 			db_update('housing_new_allotment_application')
 			->fields($new_allotment_app_arr)

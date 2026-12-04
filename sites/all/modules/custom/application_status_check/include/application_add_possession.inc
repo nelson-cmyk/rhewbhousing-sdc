@@ -107,6 +107,7 @@ function add_possession_det_form_submit($form, &$form_state){
   ->execute();
 
   $flat_status_id['flat_status_id']  = 2;    //for occupied
+  $flat_status_id['modified_by_uid']  = $user->uid;
 
   db_update('housing_flat')
   ->fields($flat_status_id)

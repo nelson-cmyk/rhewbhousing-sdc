@@ -8,6 +8,8 @@
         <?php print $head; ?>
         <title>:: Welcome to e-Allotment of Rental Housing Estate | e-Allotment of Rental Housing Estate ::</title>
         <?php print $styles; ?>
+        <link rel="icon" href="<?= $base_root.$base_path ?>sites/all/themes/outertheme/favicon-48.ico" type="favicon-48.ico">       <!-- Added by Subham dt.12-06-2026 -->
+        <link rel="icon" href="<?= $base_root.$base_path ?>sites/all/themes/outertheme/favicon-32.ico" type="favicon-32.ico">       <!-- Added by Subham dt.12-06-2026 -->
         <link rel="stylesheet" href="<?= $base_root.$base_path ?>sites/all/themes/housingtheme/css/bootstrap.min.css">
         <link rel="stylesheet" href="<?= $base_root.$base_path ?>sites/all/themes/housingtheme/css/bootstrap-icons.min.css">
         <link rel="stylesheet" href="<?= $base_root.$base_path ?>sites/all/themes/housingtheme/css/style.css">

@@ -24,21 +24,29 @@
 			'page callback' => 'generate_license_application',
 			//'file' => 'view_application_list_page.inc',
 			'access arguments' => array('administer License Generation Application'),
-		  );
+		);
 
-		  $items['view-generated-license'] = array(
-			'title' => 'View License List',	
-			'page callback' => 'view_license_application',
-			//'file' => 'view_application_list_page.inc',
-			'access arguments' => array('administer License Generation Application'),
-		  );
+		$items['view-generated-license'] = array(
+		'title' => 'View License List',	
+		'page callback' => 'view_license_application',
+		//'file' => 'view_application_list_page.inc',
+		'access arguments' => array('administer License Generation Application'),
+		);
 
-		  $items['view-flat-possession-taken-ddo'] = array(
-			'title' => 'Applicant List With Flat Possesion',	
-			'page callback' => 'ddo_flat_possession_taken_list',
-			//'file' => 'view_application_list_page.inc',
-			'access arguments' => array('administer License Generation Application'),
-		  );
+		// Done by Subham dt.27-03-2026 
+		$items['view-cancelled-license'] = array(
+		'title' => 'View Cancelled License List',	
+		'page callback' => 'view_cancelled_license_application',
+		'access arguments' => array('administer Cancelled License View'),
+		);
+		// End dt.27-03-2026
+
+		$items['view-flat-possession-taken-ddo'] = array(
+		'title' => 'Applicant List With Flat Possesion',	
+		'page callback' => 'ddo_flat_possession_taken_list',
+		//'file' => 'view_application_list_page.inc',
+		'access arguments' => array('administer License Generation Application'),
+		);
 		//end
 
 		// Done by Subham 07-01-2025
@@ -65,6 +73,42 @@
 			'file' => 'application_form_upload.inc',
 			'access arguments' => array('administer Application List'),
 		);
+
+		/* added by dg 18-12-2025 */
+		$items['view-license-generation-list'] = array(
+			'title' => 'Applicant List With License Generation',
+			'page callback' => 'license_generation_list',
+			//'page arguments' => array('application_form_upload', 1),
+			'file' => 'license_generate_list_page.inc',
+			'access arguments' => array('administer Application List'),
+		);
+		/* end */
+
+		$items['noc-details-view/%/%'] = array(
+			'title' => 'Flat Information for NOC',
+			'page callback' => 'drupal_get_form',
+			'page arguments' => array('noc_details_view', 1,2),
+			'file' => 'noc_details_view.inc',
+			'access arguments' => array('access content'),
+		);
+
+		/** added by Moumita on 16-04-2026 */
+		$items['notify-for-flat-possession'] = array(
+			'title' => 'Applicant List for Flat Possession Notification',
+			'page callback' => 'drupal_get_form',
+			'page arguments' => array('notify_for_flat_possession'),
+			'file' => 'notify_for_flat_possession.inc',
+			'access arguments' => array('admin_ddo_official_list_view'),
+		);
+
+		$items['send-sms-for-flat-possession/%/%/%'] = array(
+			'page callback' => 'send_sms_for_flat_possession',
+			'page arguments' => array(1, 2, 3),
+			'file' => 'notify_for_flat_possession.inc',
+			'access arguments' => array('admin_ddo_official_list_view'),
+		);
+		/** End */
+
 		
 		return $items;
 	}
@@ -84,18 +128,29 @@
 			$app_data = $app_details->fetchObject();
 			// print_r($app_data);die;
 			//debolina start
-			$current_application_status_description=fetch_application_status_description($app_data->status);
-			$fetch_application_estate_preference = fetch_application_estate_preference($app_id);	
+			$current_application_status_description = fetch_application_status_description($app_data->status);
+			$fetch_application_estate_preference = fetch_application_estate_preference($app_id);
+			$fetch_existing_flat_details = fetch_existing_flat_details($app_id);	
 
 			//debolina end
+			// get document info  added on 27-11-2025
+			$fetchDoc = get_applicant_upload_docs($app_id);
+			$fetchDoc = $fetchDoc->fetchObject();
+			if($fetchDoc->allotment_category != 'General'){
+				// $doc_path = file_create_url($fetchDoc->extra_doc_path);
+            	// $extra_doc_url = l('Download Supporting Document',$doc_path,array('html'=>TRUE,'attributes' => array('download' => 'suporting_document', 'class' => 'btn bg-dark  px-5 rounded-pill text-white fw-bolder ')));
+				$extra_doc_url = file_create_url($fetchDoc->extra_doc_path);
+				
+			}else{
+				$extra_doc_url = '';
+			}
 			
 			$output = array();
 			
 			if($app_data->uid == $user->uid) {
 				if($rowCountData == 0){
 					$output[] = false;
-				}
-				else{	
+				}else{	
 					$output[] = true;
 					$output[] = $app_data;
 					$output[] = check_application_entity(0,$app_id);
@@ -104,7 +159,10 @@
 					//debolina start
 					$output[] = $current_application_status_description;
 					$output[] = $fetch_application_estate_preference;
-					// print_r($output);die;
+					if(!empty($app_data->status) && $app_data->status == 'existing_occupant'){
+						$output[] = $fetch_existing_flat_details;
+					}
+					$output[10] = $extra_doc_url;   //added on 27-11-2025
 					//debolina end
 				}
 			}
@@ -155,6 +213,17 @@
 		  'title' => t('administer Application Flat Released List View'),
 		  'description' => t('Perform administer to see list of flat released.'),
 		),
+
+		'admin_ddo_official_list_view' => array(
+			'title' => t('Admin DDO Official List View'),
+			'description' => t('Administration DDO and Official List View'),
+		),
+
+		'administer Cancelled License View' => array(			// Done by Subham dt.27-03-2026
+			'title' => t('administer Cancelled License View'),
+			'description' => t('Perform administer to see list of Cancelled License.'),
+		),
+
 	  );
 	}
 
@@ -241,9 +310,35 @@
 	}
 
 	
-	function fetch_application_detail($online_application_id = 0){
+	function fetch_application_detail($online_application_id = ''){
 
 		global $user;
+
+		$query1 = db_select('housing_online_application', 'hoa');
+		$query1->innerJoin('housing_applicant_official_detail', 'haod', 'hoa.applicant_official_detail_id = haod.applicant_official_detail_id');
+		$query1->condition('hoa.online_application_id', $online_application_id, '=');
+		$query1->condition('hoa.status', 'existing_occupant', '=');
+		$query1->fields('hoa',array());
+		$query1->addField('haod','hrms_id');
+		$result1 = $query1->execute();
+		$result1 = $result1->fetchObject();
+		//print_r($result1);die;
+		
+		if(!empty($result1)){
+			$hrms_id=$result1->hrms_id;
+			$query2 = db_select('housing_online_application', 'hoa');
+			$query2->innerJoin('housing_applicant_official_detail', 'haod',
+			'hoa.applicant_official_detail_id = haod.applicant_official_detail_id');
+			$query2->where("(SUBSTRING(hoa.application_no, 1, 2) = :app_no_na OR SUBSTRING(hoa.application_no, 1, 2) = :app_no_xx)",[':app_no_na' => 'VS',':app_no_xx' => 'CS']);
+			$query2->condition('haod.hrms_id', $hrms_id, '=');
+			$query2->fields('hoa',array());
+
+			$result2 = $query2->execute();//echo $query2;die;
+			$result2 = $result2->fetchObject();	
+			//print_r($result2);die;
+		}
+
+
 		$query = db_select('housing_applicant_official_detail', 'haod');
 		$query->innerJoin('housing_online_application', 'hoa',
 		'hoa.applicant_official_detail_id = haod.applicant_official_detail_id');
@@ -323,7 +418,14 @@
 		$query->addField('fm_licence', 'uri', 'uri_licence');
 		$query->addField('hoa', 'computer_serial_no');  //added by dg 22/05/2025
 		$query->orderBy('hoa.online_application_id', 'ASC');
-		$query->condition('haod.is_active', '1', '='); // Done by Subham 25-11-2024
+		// if(!empty($result2)){
+		// 	$query->condition('haod.is_active', '0', '=');
+		// }else{
+		// 	//echo 'ele';
+		// 	$query->condition('haod.is_active', '1', '='); // Done by Subham 25-11-2024
+		// } 
+		// checking of is_active field for existing occupant and new applicant is off by Moumita on 25-06-2026
+		
 		if($online_application_id == 0){
 			$query->condition('haod.uid', $user->uid, '=');
 		}
@@ -629,6 +731,7 @@
 	function ddo_flat_possession_taken_list(){
 		global $user,$user_role;
 
+		$fetchSubDiv_id = get_subdiv_det_by_uid($user->uid);  //added by dg 08-12-2025
 		$query = db_select('housing_applicant_official_detail', 'haod');
 		//$query->innerJoin('housing_applicant', 'ha','ha.uid = haod.uid');
 		$query->innerJoin('housing_applicant', 'ha','ha.housing_applicant_id = haod.housing_applicant_id');  //12--12-2024
@@ -638,13 +741,33 @@
 		$query->innerJoin('housing_ddo', 'hd','hd.ddo_id = haod.ddo_id');
 		$query->innerJoin('housing_allotment_status_master', 'hsm','hsm.short_code = hoa.status');
 
+		if($fetchSubDiv_id['subdiv_id'] != '' && $fetchSubDiv_id['division_id'] != ''){  //added by dg 10-12-2025
+			$query->innerJoin('housing_flat', 'hf','hf.flat_id = hla.allotment_flat_id');
+			$query->innerJoin('housing_estate', 'he','he.estate_id = hf.estate_id');
+		}
+
 		$query->addField('hoa', 'online_application_id');
 		$query->addField('ha', 'applicant_name');
 		$query->addField('hoa', 'application_no');
 		$query->addField('hol', 'possession_date');
 		
 
-		$query->condition('hoa.status','flat_possession_taken');
+		if((!empty($fetchSubDiv_id['subdiv_id']) && $fetchSubDiv_id['subdiv_id'] > 0) || (!empty($fetchSubDiv_id['division_id']) && $fetchSubDiv_id['division_id'] > 0)){
+			// echo "jhjhj";die;
+			if(!empty($fetchSubDiv_id['subdiv_id']) && $fetchSubDiv_id['subdiv_id'] > 0){
+				$query->condition('he.subdiv_id',$fetchSubDiv_id['subdiv_id']);
+				
+			}
+			$query->condition('he.division_id',$fetchSubDiv_id['division_id']);
+			
+		}  //added by dg 10-12-2025
+		
+		$or = db_or()
+		    ->condition('hoa.status', 'flat_possession_taken')
+		    ->condition('hoa.status', 'flat_released');
+
+		$query->condition($or); //added by dg 10-12-2025
+
 
 		if($user_role == 11){
 			$query->condition('hd.ddo_code',$user->name);  //12-12-2024
@@ -725,29 +848,174 @@
 
 	}
 
+	/* added by dg 08-12-2025 */
+	function get_subdiv_det_by_uid($uid = ''){
+		$query = db_select('users_details', 'ud');
+		$query->fields('ud');
+		$query->condition('uid',$uid,'=');
+		$result = $query->execute();
+		$data = $result->fetchObject();
+		// echo "<pre>";print_r($data);die;
+		return  [
+				    'subdiv_id'   => $data->subdiv_id,
+				    'division_id' => $data->division_id
+			    ];
+
+
+	}
+	/* end */
+
+
 	/* Done by Subham 07-01-2025*/
+	// function ddo_flat_released_list(){
+	// 	global $user,$user_role;
+
+	// 	$query = db_select('housing_applicant_official_detail', 'haod');
+	// 	$query->innerJoin('housing_applicant', 'ha','ha.housing_applicant_id = haod.housing_applicant_id');
+	// 	$query->innerJoin('housing_online_application', 'hoa','hoa.applicant_official_detail_id = haod.applicant_official_detail_id');
+	// 	$query->innerJoin('housing_license_application', 'hla','hla.online_application_id = hoa.online_application_id');
+	// 	$query->innerJoin('housing_occupant_license', 'hol','hol.license_application_id = hla.license_application_id');
+	// 	$query->innerJoin('housing_ddo', 'hd',
+	// 	'hd.ddo_id = haod.ddo_id');
+	// 	$query->innerJoin('housing_allotment_status_master', 'hsm','hsm.short_code = hoa.status');
+
+	// 	$query->addField('hoa', 'online_application_id');
+	// 	$query->addField('ha', 'applicant_name');
+	// 	$query->addField('hoa', 'application_no');
+	// 	$query->addField('hol', 'possession_date');
+		
+
+	// 	$or = db_or()
+	// 	->condition('hoa.status', 'flat_released')
+	// 	->condition('hoa.status', 'flat_released_div')
+	// 	->condition('hoa.status', 'flat_released_comp_auth');
+
+	// 	$query->condition($or);
+
+	// 	if($user_role == 11){
+	// 		$query->condition('hd.ddo_code',$user->name);
+	// 	}
+		
+		
+		
+	// 	$result = $query->execute();
+		
+	// 	$header['applicant_name'] = array('data' => 'Applicant Name');
+	// 	$header['application_no'] = array('data' => 'Application No.');
+	// 	$header['Possession_date'] = array('data' => 'Possession Date');
+	// 	$header['download_license'] = array('data' => 'Download License', 'width'=>'20%');
+
+		
+	// 	$rows =array();
+	// 	$output = '';
+		
+	// 	while($data = $result->fetchObject()) {
+	// 		$fields = array();
+	// 		$fields[] = $data->applicant_name;
+	// 		$fields[] = $data->application_no;
+	// 		$fields[] = $data->possession_date;	
+			
+			
+			
+	// 		$fields[] = l(
+	// 				'<span class="btn bg-dark btn-sm fa fa-download text-white rounded" style="font-size:12px" ></span>' ,
+	// 				'download_licence_pdf/'.encrypt_url($data->online_application_id).'/', //
+	// 				array('html'=>TRUE,'attributes'=> array('target' => '_blank'))
+	// 			);
+	// 		$rows[] = $fields;
+	// 	}
+
+		
+
+	// 	$variables = array(
+	// 		'attributes' => array('class'=>array('table table-list table-striped')),
+	// 		'header' => $header,
+	// 		'rows' => $rows,
+	// 		'sticky' => true,
+	// 		'empty' => t("No data found!") // The message to be displayed if table is empty
+	// 	  );
+
+	// 	if(count($rows) > 0) {
+	// 		// Render using Drupal's render API.
+	// 		$build['datatable'] = array(
+	// 		  '#theme' => 'datatable',
+	// 		  '#header' => $header,
+	// 		  '#rows' => $rows,
+	// 		  '#attributes' => array(),
+	// 		);
+			
+	// 		// Or, render using a theme function.
+	// 		$variables = array(
+	// 		  'attributes' => array('class'=>array('table table-list table-striped')),
+	// 		  'header' => $header,
+	// 		  'rows' => $rows,
+	// 		);
+			
+	// 		$output = theme('datatable', $variables);
+	// 	}
+	// 	else {
+	// 		$output = '<div>
+	// 						<table class="datatable_no_data_found table table-list">
+	// 							<tr class="tr_no_data_found">
+	// 								<th class="th_no_data_found"></th>
+	// 							</tr>
+	// 							<tr class="tr_no_data_found">
+	// 								<td class="td_no_data_found">No data found!</td>
+	// 							</tr>
+	// 						</table>
+	// 					</div>';
+	// 	}
+	
+	// return $output;
+
+	// }
+	/* updated by debaleena 21-01-2026*/
 	function ddo_flat_released_list(){
 		global $user,$user_role;
-
+		$user_uid = $user->uid;
+		// echo "<pre>";print_r($user_uid);die;
+		if($user_role == 7 || $user_role == 8){
+			$fetch_di_subdiv_id = get_subdiv_det_by_uid($user_uid);
+			$subdiv_id = $fetch_di_subdiv_id['subdiv_id'];
+			$division_id = $fetch_di_subdiv_id['division_id'];
+			//echo $subdiv_id.$division_id;die;
+		}
 		$query = db_select('housing_applicant_official_detail', 'haod');
 		$query->innerJoin('housing_applicant', 'ha','ha.housing_applicant_id = haod.housing_applicant_id');
 		$query->innerJoin('housing_online_application', 'hoa','hoa.applicant_official_detail_id = haod.applicant_official_detail_id');
-		$query->innerJoin('housing_license_application', 'hla','hla.online_application_id = hoa.online_application_id');
-		$query->innerJoin('housing_occupant_license', 'hol','hol.license_application_id = hla.license_application_id');
-		$query->innerJoin('housing_ddo', 'hd',
-		'hd.ddo_id = haod.ddo_id');
+		$query->innerJoin('housing_flat_occupant', 'hfo','hfo.online_application_id = hoa.online_application_id');
+		$query->innerJoin('housing_occupant_license', 'hol','hol.flat_occupant_id = hfo.flat_occupant_id');
+		$query->leftJoin('housing_license_application', 'hla','hla.online_application_id = hoa.online_application_id');
+		$query->innerJoin('housing_ddo', 'hd','hd.ddo_id = haod.ddo_id');
 		$query->innerJoin('housing_allotment_status_master', 'hsm','hsm.short_code = hoa.status');
+		$query->innerJoin('housing_flat', 'hf','hf.flat_id = hfo.flat_id');
+		$query->innerJoin('housing_estate', 'he','he.estate_id = hf.estate_id');
 
 		$query->addField('hoa', 'online_application_id');
 		$query->addField('ha', 'applicant_name');
 		$query->addField('hoa', 'application_no');
-		$query->addField('hol', 'possession_date');
+		$query->fields('hol', array('possession_date', 'electric_bill_file_path', 'rent_deduction_file_path')); // file path added by Subham dt.24-03-2026
+		$query->addField('hfo', 'flat_id','allotment_flat_id');
 		
+		//query updated by dg 23-03-2026
+		$or = db_or()
+		->condition('hoa.status', 'flat_released')
+		->condition('hoa.status', 'flat_released_div')
+		->condition('hoa.status', 'flat_released_comp_auth');
 
-		$query->condition('hoa.status','flat_released');
+		$query->condition($or);
+		// $query->condition('hoa.status','flat_released');
 
 		if($user_role == 11){
-			$query->condition('hd.ddo_code',$user->name);
+			$query->condition('hd.ddo_code',$user->name);  
+		}else if($user_role == 7){ 
+			$and = db_and()
+			  ->condition('he.subdiv_id', $subdiv_id)
+			  ->condition('he.division_id', $division_id);
+
+			$query->condition($and);
+		}else if($user_role == 8){
+			$query->condition('he.division_id', $division_id); 
 		}
 		
 		
@@ -757,25 +1025,95 @@
 		$header['applicant_name'] = array('data' => 'Applicant Name');
 		$header['application_no'] = array('data' => 'Application No.');
 		$header['Possession_date'] = array('data' => 'Possession Date');
-		$header['download_license'] = array('data' => 'Download License', 'width'=>'20%');
-
+		$header['download_license'] = array('data' => 'Download License', 'width'=>'8%');
+		$header['download_other_docs'] = array('data' => 'Download Electric Bill & Rent Deduction Document', 'width'=>'20%');
+		$header['view_details'] = array('data' => 'Issuance of NOC');
 		
 		$rows =array();
 		$output = '';
 		
 		while($data = $result->fetchObject()) {
+			// echo "<pre>";print_r($data);
 			$fields = array();
 			$fields[] = $data->applicant_name;
 			$fields[] = $data->application_no;
-			$fields[] = $data->possession_date;	
-			
-			
-			
-			$fields[] = l(
-					'<span class="btn bg-dark btn-sm fa fa-download text-white rounded" style="font-size:12px" ></span>' ,
-					'download_licence_pdf/'.encrypt_url($data->online_application_id).'/', //
-					array('html'=>TRUE,'attributes'=> array('target' => '_blank'))
+			$fields[] = !empty($data->possession_date) ? $data->possession_date : 'NA'  ;	
+		
+			$fields[] = (empty($data->application_no) || strpos($data->application_no, 'EO') === 0)
+			  ? 'NA' : l(
+			      '<span class="btn bg-dark btn-sm fa fa-download text-white rounded" style="font-size:12px"></span>',
+			      'download_licence_pdf/' . encrypt_url($data->online_application_id),
+			      array('html' => TRUE, 'attributes' => array('target' => '_blank'))
+			    );
+
+			// Download links for electric bill and rent deduction documents ~ added by Subham dt.24-03-2026
+			$file_links = '';
+			if (!empty($data->electric_bill_file_path)) {
+				$file_url = file_create_url($data->electric_bill_file_path);
+
+				$file_links .= l(
+					'<span class="btn bg-dark btn-sm fa fa-download text-white rounded" style="font-size:12px"></span>',
+					$file_url,
+					array('html' => TRUE, 'attributes' => array('target' => '_blank'))
 				);
+			}
+
+			if (!empty($data->rent_deduction_file_path)) {
+			$file_url2 = file_create_url($data->rent_deduction_file_path);
+				$file_links .= '&nbsp;';
+				$file_links .= l(
+					'<span class="btn bg-dark btn-sm fa fa-download text-white rounded" style="font-size:12px"></span>',
+					$file_url2,
+					array('html' => TRUE, 'attributes' => array('target' => '_blank'))
+				);
+			}
+
+			// Final output for the "Download Electric Bill & Rent Deduction Document" column
+			if (!empty($file_links)) {
+				$fields[] = '<div style="text-align:center;">' . $file_links . '</div>';
+			} else {
+				$fields[] = '<div style="text-align: center;"><span style="font-size: 0.8em; color: #666;">File not available to download</span></div>';
+			}
+			// End dt.24-03-2026
+
+			$query1 = db_select('housing_process_flow', 'hpf');
+			$query1->condition('hpf.online_application_id', $data->online_application_id);
+			$query1->condition('hpf.short_code', ['flat_released_comp_auth', 'flat_released_div'], 'IN');
+			$query1->Fields('hpf',array());
+			$result1 = $query1->execute();
+			if($user_role == 8 || $user_role == 6){
+				
+				
+				if(($user_role== 6 && $result1->rowCount() == 2) || ($user_role== 8 && $result1->rowCount() > 0)){
+					if($user_role== 6){
+						$fields[] = l('View (NOC Issued)','noc-details-view/' .encrypt_url($data->online_application_id) . '/' .encrypt_url($data->allotment_flat_id),
+							array('attributes' => array('style' => 'color:#1e7e34; font-weight:800;'),'html' => TRUE));
+					}else{
+						$fields[] = l('View (Forwarded to CA)','noc-details-view/' .encrypt_url($data->online_application_id) . '/' .encrypt_url($data->allotment_flat_id),
+							array('attributes' => array('style' => 'color:#1e7e34; font-weight:800;'),'html' => TRUE));
+					}
+					
+				}else if(($user_role== 6 && $result1->rowCount() == 1) || ($user_role== 8 && $result1->rowCount() == 0)){
+					
+					if($user_role== 8 && $result1->rowCount() == 0){
+						$fields[] = l('Forward to Competent Authority','noc-details-view/' .encrypt_url($data->online_application_id) . '/' .encrypt_url($data->allotment_flat_id),
+							array('attributes' => array('style' => 'color:#1e7e34; font-weight:800;'),'html' => TRUE));
+					}else{
+						$fields[] = l('Approve NOC Request','noc-details-view/' .encrypt_url($data->online_application_id) . '/' .encrypt_url($data->allotment_flat_id),
+							array('attributes' => array('style' => 'color:#1e7e34; font-weight:800;'),'html' => TRUE));
+					}
+
+				}else{
+					$fields[] = '<span style="color:#1e7e34; font-weight:800;">Pending At Division</span>';
+				}
+	
+			}elseif($user_role == 7 && $result1->rowCount() == 2){
+				$fields[] = l('View (NOC Issued)','noc-details-view/' .encrypt_url($data->online_application_id) . '/' .encrypt_url($data->allotment_flat_id),
+							array('attributes' => array('style' => 'color:#1e7e34; font-weight:800;'),'html' => TRUE));
+			}else{
+				$fields[] = l('View (Forwarded to Division)','noc-details-view/' .encrypt_url($data->online_application_id) . '/' .encrypt_url($data->allotment_flat_id),
+							array('attributes' => array('style' => 'color:#1e7e34; font-weight:800;'),'html' => TRUE));
+			}
 			$rows[] = $fields;
 		}
 
@@ -823,10 +1161,286 @@
 	return $output;
 
 	}
+
+	function fetch_existing_flat_details($online_application_id = ''){  //added by dg 28-08-2025
+		$query = db_select('housing_flat_occupant', 'hfo');
+		$query->innerJoin('housing_online_application', 'hoa','hoa.online_application_id = hfo.online_application_id');
+		$query->innerJoin('housing_flat', 'hf','hf.flat_id = hfo.flat_id');
+		$query->innerJoin('housing_estate', 'he','he.estate_id = hf.estate_id');
+		$query->innerJoin('housing_block', 'hb','hb.block_id = hf.block_id');
+		$query->condition('hoa.online_application_id', $online_application_id, '=');
+		$query->condition('hoa.status', 'existing_occupant', '=');
+		$query->fields('hoa',array());
+		$query->addField('he','estate_name');
+		$query->addField('hb','block_name');
+		$query->addField('hf','flat_no');
+		$result = $query->execute();
+		$result = $result->fetchObject();
+		return $result;
+		// echo "<pre>";print_r($result);die;
+	}
+
+	/* added by dg 18-12-2025 */
+	function fetch_application_license_generation_list($user_role = '', $user_uid = ''){
+		global $user;
+		if($user_role == 7 || $user_role == 8){
+			$fetch_di_subdiv_id = get_subdiv_det_by_uid($user_uid);
+			$subdiv_id = $fetch_di_subdiv_id['subdiv_id'];
+			$division_id = $fetch_di_subdiv_id['division_id'];
+			// echo $division_id;die;
+		}
+		$query = db_select('housing_applicant_official_detail', 'haod');
+		$query->innerJoin('housing_applicant', 'ha','ha.housing_applicant_id = haod.housing_applicant_id');  //12--12-2024
+		$query->innerJoin('housing_online_application', 'hoa','hoa.applicant_official_detail_id = haod.applicant_official_detail_id');
+		$query->innerJoin('housing_license_application', 'hla','hla.online_application_id = hoa.online_application_id');
+		$query->innerJoin('housing_occupant_license', 'hol','hol.license_application_id = hla.license_application_id');
+		$query->innerJoin('housing_ddo', 'hd','hd.ddo_id = haod.ddo_id');
+		$query->innerJoin('housing_allotment_status_master', 'hsm','hsm.short_code = hoa.status');
+		$query->innerJoin('housing_flat', 'hf','hf.flat_id = hla.allotment_flat_id');
+		$query->innerJoin('housing_estate', 'he','he.estate_id = hf.estate_id');
+		$query->innerJoin('housing_block', 'hb','hb.block_id = hf.block_id');
+		$query->innerJoin('housing_flat_type', 'hft','hft.flat_type_id = hf.flat_type_id');
+		
+		
+		$query->addField('ha', 'applicant_name');
+		$query->addField('hoa', 'online_application_id');
+		$query->addField('hd', 'district_code');
+		$query->addField('hd', 'ddo_designation');
+		$query->addField('hd', 'ddo_address');
+		$query->addField('haod', 'applicant_designation');
+		$query->addField('haod', 'applicant_headquarter');
+		$query->addField('haod', 'applicant_posting_place');
+		
+		$query->addField('haod', 'uid');
+		$query->addField('haod', 'pay_in_the_pay_band');
+		$query->addField('haod', 'grade_pay');
+		$query->addField('haod', 'gpf_no');
+		$query->addField('haod', 'date_of_joining');
+		$query->addField('haod', 'date_of_retirement');
+		$query->addField('haod', 'office_name');
+		$query->addField('haod', 'office_street');
+		$query->addField('haod', 'office_city_town_village');
+		$query->addField('haod', 'office_post_office');
+		$query->addField('haod', 'office_pin_code');
+		$query->addField('haod', 'office_district');
+		$query->addField('haod', 'office_phone_no');
+		$query->addField('haod', 'hrms_id');
+		$query->addField('hoa', 'status');
+		$query->addField('hoa', 'application_no');
+		$query->addField('hoa', 'date_of_application');
+		$query->addField('hoa', 'date_of_verified');
+		$query->addField('hoa', 'computer_serial_no');
+		
+		$query->addField('hoa', 'is_backlog_applicant');
+		$query->addField('hoa', 'computer_serial_no');
+		$query->addField('hoa', 'uploaded_app_form');
+		$query->fields('he', array('estate_name'));
+		$query->fields('hf', array('flat_no'));
+		$query->fields('hb', array('block_name'));
+		$query->fields('hol', array('license_no'));
+		$query->fields('hft', array('flat_type'));
+		
+
+
+		//$query->addField('hol', 'license_expiry_date');
+		//$query->addField('fm_app_form', 'uri', 'uri_app_form');
+
+		$query->condition('hoa.status',array('license_generate','flat_possession_taken','license_extended','flat_released'));
+
+		if($user_role == 11){
+			$query->condition('hd.ddo_code',$user->name);  
+		}else if($user_role == 7){
+			$and = db_and()
+			  ->condition('he.subdiv_id', $subdiv_id)
+			  ->condition('he.division_id', $division_id);
+
+			$query->condition($and);
+		}else if($user_role == 8){
+			$query->condition('he.division_id', $division_id); 
+		}
+		
+		
+		
+		$result = $query->execute();
+		// echo $query;die;
+		// $result = $result->fetchAll();
+		return $result;
+		// echo "<pre>";print_r($result);die;
+	}
+	/* end */
 	
 
+// Done by Subham dt.27-03-2026
+function view_cancelled_license_application(){
+	global $user,$user_role;
+
+	if($user_role == 7 || $user_role == 8){
+		$fetch_di_subdiv_id = get_subdiv_det_by_uid($user->uid);
+		$subdiv_id = $fetch_di_subdiv_id['subdiv_id'];
+		$division_id = $fetch_di_subdiv_id['division_id'];
+		// echo $division_id;die;
+	}
+
+	$subquery = db_select('housing_process_flow', 'hpf2');   //added by dg 08-04-2026
+	$subquery->addExpression('MAX(hpf2.id)', 'max_id');
+	$subquery->groupBy('hpf2.online_application_id');
+
+	$query = db_select('housing_applicant_official_detail', 'haod');
+	$query->innerJoin('housing_applicant', 'ha','ha.housing_applicant_id = haod.housing_applicant_id');
+	$query->innerJoin('housing_online_application', 'hoa','hoa.applicant_official_detail_id = haod.applicant_official_detail_id');
+	$query->innerJoin('housing_process_flow', 'hpf','hpf.online_application_id = hoa.online_application_id');   // added by Subham dt.06-04-2026
+	$query->innerJoin($subquery, 'latest_hpf', 'latest_hpf.max_id = hpf.id');  //added by dg 08-04-2026
+	$query->leftJoin('housing_license_application', 'hla','hla.online_application_id = hoa.online_application_id');
+	$query->innerJoin('housing_occupant_license', 'hol','hol.license_application_id = hla.license_application_id');
+	$query->innerJoin('housing_allotment_status_master', 'hsm','hsm.short_code = hoa.status');
+	$query->innerJoin('housing_flat', 'hf','hf.flat_id = hla.allotment_flat_id');
+	$query->innerJoin('housing_estate', 'he','he.estate_id = hf.estate_id');
+	// $query->innerJoin('housing_ddo', 'hd', 'hd.ddo_id = haod.ddo_id');
 	
+	$query->addField('ha', 'applicant_name');
+	$query->fields('hoa', array('online_application_id', 'application_no', 'status'));
+	$query->fields('haod', array('hrms_id','uid','applicant_official_detail_id'));
+	$query->addField('hsm', 'status_description');	
+	$query->addField('hpf', 'short_code');	// added by Subham dt.06-04-2026
+	$query->addField('hol', 'license_no');
+	$query->fields('hoa', array('status', 'application_no'));
+
+	//$query->addField('hol', 'license_expiry_date');
+	//$query->addField('fm_app_form', 'uri', 'uri_app_form');
+
+	$query->condition('hpf.short_code',array('license_cancel','license_cancel_subdiv','license_cancel_div','license_cancel_ca'));
+
+	// if($user_role == 11){
+	// 	$query->condition('hd.ddo_code',$user->name);  //12-12-2024
+	// }
+	if($user_role == 7){
+		$and = db_and()
+			->condition('he.subdiv_id', $subdiv_id)
+			->condition('he.division_id', $division_id);
+
+		$query->condition($and);
+	}else if($user_role == 8){
+		$query->condition('he.division_id', $division_id); 
+	}	
+	
+	$result = $query->execute();
+	
+	$header['applicant_name'] = array('data' => 'Applicant Name', 'width' => '15%');
+	$header['application_no'] = array('data' => 'Application No.', 'width' => '15%');
+	$header['hrms_id'] = array('data' => 'HRMS ID');
+	$header['license_no'] = array('data' => 'License No.','width' => '8%');
+	$header['status'] = array('data' => 'Status');	
+	$header['action'] = array('data' => 'Action');
 
 	
+	$rows =array();
+	$output = '';
 	
+	while($data = $result->fetchObject()) {
 
+		$fields = array();
+		$fields[] = $data->applicant_name;
+		$fields[] = $data->application_no;	
+		$fields[] = $data->hrms_id;
+		$fields[] = $data->license_no;
+
+		if(!empty($data->short_code) && $data->short_code == 'license_cancel_subdiv'){   //added by dg 07-04-2026
+        	$fields[] = 'Request to cancel license from subdivision';
+      	}else if(!empty($data->short_code) && $data->short_code == 'license_cancel_div'){
+        	$fields[] = 'Request to cancel license from Division';
+      	}else if(!empty($data->short_code) && $data->short_code == 'license_cancel_ca'){
+        	$fields[] = 'License Cancellation is approved by Competent Authority';
+      	}else{
+        	$fields[] = $data->status_description;
+      	}
+
+      	//under portion added by dg 08-04-2026///////
+      	$cancel_statuses = ['license_cancel_subdiv', 'license_cancel_div', 'license_cancel_ca'];
+		if((!in_array($data->short_code, $cancel_statuses) && $data->short_code != 'license_cancel') || ($user_role == 8 && $data->short_code == 'license_cancel_subdiv') || ($user_role == 6 && $data->short_code == 'license_cancel_div')){
+			$fields[] = l(
+            'View',
+            'common-application-view-det/'. encrypt_url($data->online_application_id).'/'.encrypt_url($data->status),
+	            array(
+	                'html'=>TRUE,
+	                'attributes'=> array('class'=>array('btn fa fa-eye bg-primary btn-sm px-4 rounded-pill text-white fw-bolder')),
+	            )
+	          ).' '.l(
+            'License Cancellation',
+            'request-for-license-cancel/' . encrypt_url($data->online_application_id) . '/' . encrypt_url($data->status) . '/' . encrypt_url($data->uid) . '/' . encrypt_url($data->applicant_official_detail_id),
+	            array(
+	                'html'=>TRUE,
+	                'attributes'=> array('class'=>array('btn fa fa-times bg-danger btn-sm px-4 rounded-pill text-white fw-bolder')),
+	            )
+	          ); 
+		}else if((!in_array($data->short_code, $cancel_statuses) && $data->short_code != 'license_cancel') || ($user_role == 8 && $data->short_code == 'license_cancel_div') || ($user_role == 6 && $data->short_code == 'license_cancel_ca') || ($user_role == 7 && $data->short_code == 'license_cancel_subdiv')){
+			$fields[] = l(
+            'View',
+            'common-application-view-det/'. encrypt_url($data->online_application_id).'/'.encrypt_url($data->status),
+	            array(
+	                'html'=>TRUE,
+	                'attributes'=> array('class'=>array('btn fa fa-eye bg-primary btn-sm px-4 rounded-pill text-white fw-bolder')),
+	            )
+	          ).' '.l(
+            'View License Cancellation Remarks',
+            'request-for-license-cancel/' . encrypt_url($data->online_application_id) . '/' . encrypt_url($data->status) . '/' . encrypt_url($data->uid) . '/' . encrypt_url($data->applicant_official_detail_id),
+	            array(
+	                'html'=>TRUE,
+	                'attributes'=> array('class'=>array('btn fa fa-eye bg-success btn-sm px-4 rounded-pill text-white fw-bolder')),
+	            )
+	          );
+		}else{
+			$fields[] = l(
+            'View',
+            'common-application-view-det/'. encrypt_url($data->online_application_id).'/'.encrypt_url($data->status),
+	            array(
+	                'html'=>TRUE,
+	                'attributes'=> array('class'=>array('btn fa fa-eye bg-primary btn-sm px-4 rounded-pill text-white fw-bolder')),
+	            )
+	          );
+		}
+		
+
+		$rows[] = $fields;
+	}
+
+	$variables = array(
+		'attributes' => array('class'=>array('table table-list table-striped')),
+		'header' => $header,
+		'rows' => $rows,
+		'sticky' => true,
+		'empty' => t("No data found!") // The message to be displayed if table is empty
+		);
+	//end
+	if(count($rows) > 0) {
+		// Render using Drupal's render API.
+		$build['datatable'] = array(
+			'#theme' => 'datatable',
+			'#header' => $header,
+			'#rows' => $rows,
+			'#attributes' => array(),
+		);
+		
+		// Or, render using a theme function.
+		$variables = array(
+			'attributes' => array('class'=>array('table table-list table-striped')),
+			'header' => $header,
+			'rows' => $rows,
+		);
+		
+		$output = theme('datatable', $variables);
+	}
+	else {
+		$output = '<div>
+						<table class="datatable_no_data_found table table-list">
+							<tr class="tr_no_data_found">
+								<th class="th_no_data_found"></th>
+							</tr>
+							<tr class="tr_no_data_found">
+								<td class="td_no_data_found">No data found!</td>
+							</tr>
+						</table>
+					</div>';
+	}
+	
+	return $output;
+}

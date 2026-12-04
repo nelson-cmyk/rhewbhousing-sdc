@@ -4,8 +4,9 @@
 	
 	function shifting_of_category_init() {
 		 global $custom_url;	//comment off for live
-		 //echo $custom_url.'<br>'. $_SERVER['REQUEST_URI'];die;
+		//  echo $custom_url.'<br>'. $_SERVER['REQUEST_URI'];die;
 		 if($_SERVER['REQUEST_URI'] == $custom_url.'/cs'){	//delete $custom_url. for live
+		
 			$result = fetch_cs_app_status(array('draft'));
 			$row_count = $result->rowCount();
 			if($row_count > 0) {
@@ -13,7 +14,19 @@
 				$data = $result->fetchObject();
 				// print_r($data);die;
 				///////////debaleena 27-11-2024////////
-				if(isset($data->status) && $data->status == 'offer_letter_cancel'){
+				// if(isset($data->status) && $data->status == 'offer_letter_cancel'){
+				$rejected_statuses = array(
+					'ddo_rejected_1',
+					'housing_sup_reject_1',
+					'housing_approver_reject_1',
+					'housing_official_reject',
+					'applicant_reject',
+					'ddo_rejected_2',
+					'housing_sup_reject_2',
+					'housing_approver_reject_2',
+					'offer_letter_cancel'
+				);
+				if(isset($data->status) && in_array($data->status, $rejected_statuses)){
 					drupal_goto('cs/');
 				}else{
 					drupal_goto('view-application/'.encrypt_url($data->online_application_id));
@@ -38,7 +51,7 @@
   
   
   function shifting_of_category_form_application_form_alter(&$form, &$form_state, $form_id) {
-	global $user;  
+	global $user, $custom_url;  
 	fetch_cs_data1($form);
 	
 	$occupation_estate_default = isset($form['current_occupation_cs']['cs_occupation_estate']['#default_value']) && !empty($form['current_occupation_cs']['cs_occupation_estate']['#default_value']) ? $form['current_occupation_cs']['cs_occupation_estate']['#default_value'] : '';
@@ -49,8 +62,8 @@
 	
 	$occupation_block = isset($form_state['values']['cs_occupation_block']) && !empty($form_state['values']['cs_occupation_block']) ? $form_state['values']['cs_occupation_block'] : $occupation_block_default;
 	  
-	global $custom_url;	//comment off for live
-	  if($form['#action'] == $custom_url.'/cs'){		//delete $custom_url. for live
+	// global $custom_url;	//comment off for live
+	  if($form['#action'] == $custom_url.'/cs' || $_SERVER['REQUEST_URI'] == $custom_url.'/cs/'){		//delete $custom_url. for live
 		
 		$form['prrsonal_info']['online_cs_id'] = array(
 			'#type' => 'hidden',
@@ -305,7 +318,7 @@
 		
 		$form['#attributes'] = array('onsubmit' => 'return validate_cs_application_form()');
 		$form['#validate']= array('shifting_of_category_validate');
-		$form['#submit']= array('shifting_of_category_submit');
+		$form['submit']['#submit'] = array('shifting_of_category_submit');
 		
 	}
 	$form['#clientside_validation_settings']['settings']['validate_options']['validate_before_ajax'] = 0 ;
@@ -494,6 +507,34 @@
 		if($online_application_id == 0) {
 			// echo "kk";die;
 			//die('for new'); //first time
+			
+			/* Checking of existing flat type within same rhe Added By Moumita on 15-07-2026 */ 
+			$query = db_select('housing_pay_band_categories', 'hpb');
+			$query->fields('hpb', array('flat_type_id'));
+			$query->condition('hpb.pay_band_id', $form_state['values']['pay_band'], '=');
+			$result = $query->execute();
+			$data = $result->fetchObject();
+
+			/** checking existing flat type id is exist or not */
+
+			$query_check = db_query("select distinct(flat_type_id) from housing_flat where estate_id = :estate_id ", array(':estate_id' => $form_state['values']['cs_occupation_estate']));
+			$result_check = $query_check->fetchAll();
+			$flat_type_id_array = array();
+			foreach ($result_check as $record) {
+				$flat_type_id_array[] = $record->flat_type_id;
+			}
+
+			
+
+			if(!empty($flat_type_id_array)){
+				if(!in_array($data->flat_type_id, $flat_type_id_array)){
+					drupal_set_message(t('Existing estate does not have the flat type as per your pay scale. Please apply for new allotment.'), 'error');
+					drupal_goto('dashboard');
+				}
+			}
+			
+			/** End of Checking */
+			
 			$online_application_id = add_online_application($action,'CS',$form,$form_state);
 			add_category_shifting_application($form,$form_state,$online_application_id);
 		}

@@ -10,8 +10,28 @@ function request_for_offer_letter_extension_form($form,&$form_state, $app_id = '
   $enc_off_detail_id = decrypt_url($off_detail_id);
   $enc_dov = decrypt_url($dov);
   //print_r($enc_dov);die;
-  $date_only = date('Y-m-d', strtotime($enc_dov));
-  //echo $date_only;die;
+  $query = db_select('housing_online_application', 'hoa');
+  $query->innerJoin('housing_process_flow', 'hpf', 'hoa.online_application_id = hpf.online_application_id');
+  $query->condition('hoa.online_application_id', $enc_app_id,'=');
+  $query->condition('hpf.short_code', 'housing_official_approved');
+  $query->addField('hpf', 'created_at');
+
+  $result = $query->execute()->fetchField();
+  $approved_date = $result;
+  $current_date = date('Y-m-d');
+  $extension_upto_date = '';
+
+  if (!empty($approved_date)) {
+    $approved_dt = strtotime($approved_date);
+    $extension_upto_date = date('Y-m-d', strtotime('+40 days', $approved_dt));
+  }
+  
+  drupal_add_js(array(
+    'application_status_check' => array(
+      'current_date' => $current_date,
+      'extension_upto_date' => $extension_upto_date,
+    )
+  ), 'setting');
 
   drupal_add_js(array('application_status_check' => array('date_only' => $date_only)), 'setting');
 
@@ -19,8 +39,8 @@ function request_for_offer_letter_extension_form($form,&$form_state, $app_id = '
     '#title' => t('Reason for Offer Letter Extension'),
     '#type' => 'select',
     '#options' => array(
-                'Reason_1' => t('Reason-1'),
-                'Reason_2' => t('Reason-2')
+                'medical_purpose' => t('Medical Purpose'),
+                'headquarter_leave' => t('Headquarter Leave')
     ),
     '#required' => TRUE,
     '#prefix' => '<div class="row"><div class="col-md-4"><div class="form-floating">',

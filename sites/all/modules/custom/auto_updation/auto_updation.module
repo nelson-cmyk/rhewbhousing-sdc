@@ -8,42 +8,42 @@ function auto_updation_menu() {
     'page callback' => 'auto_updation_offer',
     'page arguments' => array(),
     'access arguments' => array('access content'),
-  );
+  ); // done cron on live every day at 6:00 am
 
   $items['auto-updation-offer-after-extension'] = array(
     'title' => 'Auto Updation Exceed Offer Letter extended Date',
     'page callback' => 'auto_updation_offer_after_extension',
     'page arguments' => array(),
     'access arguments' => array('access content'),
-  );
+  ); // done cron on live every day at 6:05 am
 
   $items['auto-updation-license-after-extension'] = array(
     'title' => 'Auto Updation Exceed License extended Date',
     'page callback' => 'auto_updation_license_after_extension',
     'page arguments' => array(),
     'access arguments' => array('access content'),
-  );
+  ); // done cron on live every day at 6:35 am
 
   $items['auto-updation-license'] = array(
     'title' => 'Auto Updation Exceed License Generation Date',
     'page callback' => 'auto_updation_license',
     'page arguments' => array(),
     'access arguments' => array('access content'),
-  );
+  ); // done cron on live every day at 6:30 am
 
   $items['auto-cancellation-list'] = array(
     'title' => 'List Of Auto Cancelled Offer Letters / Licenses',
     'page callback' => 'auto_cancellation_applicant_list',
     'page arguments' => array(),
     'access arguments' => array('auto cancellation list view'),
-  );
+  ); // normal list view
   
   $items['auto-transfer-checking'] = array(
     'title' => 'Auto Transfer Checking for DDO updation',
     'page callback' => 'auto_transfer_checking',
     'page arguments' => array(),
     'access arguments' => array('access content'),
-  );
+  ); // done cron on live every month day 5th at 10am
 
   // $items['auto-updation-offer-final-cancel'] = array(
   //   'title' => 'Auto Updation Exceed Offer Letter extended Date',
@@ -67,6 +67,7 @@ function auto_updation_permission() {
 
 /////////debaleena 12-11-2024/////
 
+/* Offer Letter Cancel within 15days if no action will be taken */
 function auto_updation_offer(){
   // echo "hii";die;
   $query = db_select('housing_online_application', 'hoa');
@@ -88,8 +89,6 @@ function auto_updation_offer(){
     $uid = $data->uid;
     $application_no = $data->application_no;
     $online_application_id = $data->online_application_id;
-
-    
     
    if($dateDiff > 15){
       
@@ -102,12 +101,17 @@ function auto_updation_offer(){
 					->condition('online_application_id', $online_application_id)
 					->execute();
 
-      // is_active status will be updated if offer letter is cancelled, done by Subham 25-11-2024
-      $app_official_detail_status_update_arr['is_active']  =  0;
-      db_update('housing_applicant_official_detail')
-        ->fields($app_official_detail_status_update_arr)
-        ->condition('applicant_official_detail_id', $data->applicant_official_detail_id, '=')
-        ->execute();
+      // is_active status will be updated if offer letter is cancelled, done by Subham 25-11-2024   
+
+      // code off by Moumita on 27-02-2026
+      // $app_official_detail_status_update_arr['is_active']  =  0;
+
+      // db_update('housing_applicant_official_detail')
+      //   ->fields($app_official_detail_status_update_arr)
+      //   ->condition('applicant_official_detail_id', $data->applicant_official_detail_id, '=')
+      //   ->execute();
+
+      // code off by Moumita on 27-02-2026
 
       $status_id = get_status_id('offer_letter_cancel'); // Done by Subham 25/11/2024
 
@@ -116,7 +120,7 @@ function auto_updation_offer(){
                                     'online_application_id' => $online_application_id,
                                     'status_id' => $status_id,
                                     'created_at' => date('Y-m-d H:i:s'),
-                                    'uid' => NULL,
+                                    'uid' => 1,
                                     'short_code' => 'offer_letter_cancel'
       );
       db_insert('housing_process_flow')
@@ -151,6 +155,7 @@ function auto_updation_offer(){
   
 }
 
+/* Auto updation for license cancellation if flat possession not taken within 15 days of license generation date or license extension request not made within 15days of license generation date */
 function auto_updation_license(){
   
   $query = db_select('housing_online_application', 'hoa');
@@ -161,7 +166,7 @@ function auto_updation_license(){
   $query->addField('haod', 'uid');
   $query->addField('hol', 'possession_date');
   $query->condition('hoa.status','license_generate','=');
-
+  $query->orderBy('hoa.online_application_id', 'ASC');
 
   $result = $query->execute();
   $data_arr = $result->fetchAll();
@@ -194,11 +199,12 @@ function auto_updation_license(){
 					->execute();
 
       // is_active status will be updated iflicense is cancelled, done by Subham 25-11-2024
-      $app_official_detail_status_update_arr['is_active']  =  0;
-      db_update('housing_applicant_official_detail')
-        ->fields($app_official_detail_status_update_arr)
-        ->condition('applicant_official_detail_id', $data->applicant_official_detail_id, '=')
-        ->execute();
+      // $app_official_detail_status_update_arr['is_active']  =  0;
+      // db_update('housing_applicant_official_detail')
+      //   ->fields($app_official_detail_status_update_arr)
+      //   ->condition('applicant_official_detail_id', $data->applicant_official_detail_id, '=')
+      //   ->execute();
+      // off by Moumita on 26-05-2026
 
       $status_id = get_status_id('license_cancel'); // Done by Subham 25/11/2024
       // Done by Subham 22/11/2024
@@ -206,7 +212,7 @@ function auto_updation_license(){
                                     'online_application_id' => $online_application_id,
                                     'status_id' => $status_id,
                                     'created_at' => date('Y-m-d H:i:s'),
-                                    'uid' => NULL,
+                                    'uid' => 1,
                                     'short_code' => 'license_cancel'
       );
       db_insert('housing_process_flow')
@@ -214,9 +220,9 @@ function auto_updation_license(){
           ->execute();
       
       $insert_housing_auto_cancellation = array(
-                                    'uid' => $uid,
+                                    'uid' => 1,
                                     'online_application_id' => $online_application_id,
-                                    'cancellation_type' => 'license'
+                                    'cancellation_type' => 'license-cancel-final'
       );
 
       db_insert('housing_auto_cancellation')
@@ -255,7 +261,15 @@ function dateDiffInDays($date1, $date2) {
 
 function auto_cancellation_applicant_list(){
 
-  global $base_root, $base_path;
+  global $base_root, $base_path, $user, $user_role;
+  if($user_role == 7 || $user_role == 8){
+    $uid = $user->uid;
+    $getinfo = get_subdiv_det_by_uid($uid);
+    
+    $sql = "AND he.subdiv_id = '".$getinfo['subdiv_id']."' AND he.division_id = '".$getinfo['division_id']."' ";
+  }else{
+    $sql = '';
+  }
   $output1 = '';
   $query = "SELECT hoa.application_no, ha.applicant_name, haod.applicant_designation,hoa.status,hf.floor,hf.flat_no,hb.block_name,he.estate_name
             FROM housing_online_application hoa
@@ -265,7 +279,7 @@ function auto_cancellation_applicant_list(){
             INNER JOIN housing_flat hf ON hf.flat_id = hfo.flat_id
             INNER JOIN housing_estate he ON he.estate_id = hf.estate_id
             INNER JOIN housing_block hb ON hb.block_id = hf.block_id
-            WHERE hoa.status IN ('offer_letter_cancel', 'license_cancel','offer_letter_extended','license_extended')";
+            WHERE hoa.status IN ('offer_letter_cancel', 'license_cancel','offer_letter_extended','license_extended') ".$sql;
             // echo $query;die;
   $result = db_query($query);
 
@@ -358,27 +372,38 @@ function auto_cancellation_applicant_list(){
 
 ///end////
 
-
+/**  if offer letter is extended or offer letter canceled but still not accepted the offer then flat will go to vacancy pool */
 function auto_updation_offer_after_extension(){
 
   $query = db_select('housing_online_application', 'hoa');
   $query->innerjoin('housing_applicant_official_detail', 'haod', 'haod.applicant_official_detail_id = hoa.applicant_official_detail_id');
-  $query->innerjoin('housing_license_offer_letter_extension', 'hlole', 'hlole.online_application_id = hoa.online_application_id');
+  $query->leftjoin('housing_license_offer_letter_extension', 'hlole', 'hlole.online_application_id = hoa.online_application_id');
   $query->fields('hoa', array('date_of_verified','application_no','online_application_id','applicant_official_detail_id','status'));
   $query->addField('haod', 'uid');
   $query->addField('hlole', 'extended_upto');
-  $query->condition('hoa.status','offer_letter_extended','=');
+  // $query->condition('hoa.status','offer_letter_extended','='); // commented by Moumita on 25-05-2026, because we have to check for both offer_letter_extended and offer_letter_cancel status
+  $query->condition('hoa.status', array('offer_letter_extended', 'offer_letter_cancel'), 'IN');
   $query->condition('haod.is_active','1','=');
 
-  $result = $query->execute();
+  $result = $query->execute(); 
   $data_arr = $result->fetchAll();
 
   foreach ($data_arr as $data) {
+
+    // added for entire 30days, from housing_official_approved to offer_letter_cancel
+    // get date from housing_process_flow table
+    $process_flow_query = db_select('housing_process_flow', 'hpf')->fields('hpf', array('created_at'));
+    $process_flow_query->condition('hpf.online_application_id', $data->online_application_id, '=');
+    $process_flow_query->condition('hpf.short_code', 'housing_official_approved', '=');
+    $process_flow_result = $process_flow_query->execute();
+    $process_flow_data = $process_flow_result->fetchObject();
+    $official_approved_date = $process_flow_data->created_at;
    
     $current_date = date('Y-m-d');
     $extension_upto_date = $data->extended_upto;
 
-    if($extension_upto_date < $current_date){
+    // added by Moumita on 01-06-2026 30days to 32days
+    if(($extension_upto_date < $current_date) && (dateDiffInDays($official_approved_date, $current_date) > 30 && dateDiffInDays($official_approved_date, $current_date) <= 32)){
       
       $status_updation_arr  = array();
       $status_updation_arr['status']  =  'offer_letter_cancel';
@@ -390,11 +415,12 @@ function auto_updation_offer_after_extension(){
 					->execute();
 
       // is_active status will be updated iflicense is cancelled, 
-      $app_official_detail_status_update_arr['is_active']  =  0;
-      db_update('housing_applicant_official_detail')
-        ->fields($app_official_detail_status_update_arr)
-        ->condition('applicant_official_detail_id', $data->applicant_official_detail_id, '=')
-        ->execute();
+      // code off kora holo 15/05/2026, karon reject e is_active 0 korle abar user_tagging page e chole jachhe
+      // $app_official_detail_status_update_arr['is_active']  =  0;
+      // db_update('housing_applicant_official_detail')
+      //   ->fields($app_official_detail_status_update_arr)
+      //   ->condition('applicant_official_detail_id', $data->applicant_official_detail_id, '=')
+      //   ->execute();
 
       $status_id = get_status_id('offer_letter_cancel'); 
       
@@ -402,7 +428,7 @@ function auto_updation_offer_after_extension(){
                                     'online_application_id' => $data->online_application_id,
                                     'status_id' => $status_id,
                                     'created_at' => date('Y-m-d H:i:s'),
-                                    'uid' => NULL,
+                                    'uid' => 1,
                                     'short_code' => 'offer_letter_cancel'
       );
       db_insert('housing_process_flow')
@@ -412,7 +438,7 @@ function auto_updation_offer_after_extension(){
       $insert_housing_auto_cancellation = array(
                                     'uid' => $data->uid,
                                     'online_application_id' => $data->online_application_id,
-                                    'cancellation_type' => 'offer-letter'
+                                    'cancellation_type' => 'offer-letter-final-cancel'
       );
 
       db_insert('housing_auto_cancellation')
@@ -427,7 +453,20 @@ function auto_updation_offer_after_extension(){
       db_update('housing_flat_occupant')
                   ->fields($update_flat_occupant_cancellation)
                   ->condition('online_application_id', $data->online_application_id, '=')
-                  ->execute();      
+                  ->execute(); 
+      
+      // get flat id
+      $flat_id_query = db_select('housing_flat_occupant', 'hfo')->fields('hfo', array('flat_id'));
+      $flat_id_query->condition('hfo.online_application_id', $data->online_application_id, '=');
+      $flat_id_result = $flat_id_query->execute();
+      $flat_id_data = $flat_id_result->fetchObject();
+      $flat_id = $flat_id_data->flat_id;
+
+      // housing_flat data update to vacancy pool, flat_status_id = 1 for vacancy pool
+      db_update('housing_flat')
+      ->fields(array('flat_status_id' => 1))
+      ->condition('flat_id', $flat_id)
+      ->execute();     
    
     }else{
       echo 'continue';
@@ -436,7 +475,7 @@ function auto_updation_offer_after_extension(){
 }
 
 
-
+/* if license is extended but exceeded the validity period then it will be cancelled and flat status will be updated to vacant */
 function auto_updation_license_after_extension(){
 
   $query = db_select('housing_online_application', 'hoa');
@@ -468,11 +507,12 @@ function auto_updation_license_after_extension(){
 					->execute();
 
       // is_active status will be updated iflicense is cancelled, 
-      $app_official_detail_status_update_arr['is_active']  =  0;
-      db_update('housing_applicant_official_detail')
-        ->fields($app_official_detail_status_update_arr)
-        ->condition('applicant_official_detail_id', $data->applicant_official_detail_id, '=')
-        ->execute();
+      // code off kora holo 15/05/2026, karon reject e is_active 0 korle abar user_tagging page e chole jachhe
+      // $app_official_detail_status_update_arr['is_active']  =  0;
+      // db_update('housing_applicant_official_detail')
+      //   ->fields($app_official_detail_status_update_arr)
+      //   ->condition('applicant_official_detail_id', $data->applicant_official_detail_id, '=')
+      //   ->execute();
 
       $status_id = get_status_id('license_cancel'); 
       
@@ -480,7 +520,7 @@ function auto_updation_license_after_extension(){
                                     'online_application_id' => $data->online_application_id,
                                     'status_id' => $status_id,
                                     'created_at' => date('Y-m-d H:i:s'),
-                                    'uid' => NULL,
+                                    'uid' => 1,
                                     'short_code' => 'license_cancel'
       );
       db_insert('housing_process_flow')
@@ -490,7 +530,7 @@ function auto_updation_license_after_extension(){
       $insert_housing_auto_cancellation = array(
                                     'uid' => $data->uid,
                                     'online_application_id' => $data->online_application_id,
-                                    'cancellation_type' => 'license'
+                                    'cancellation_type' => 'license-cancel-final'
       );
 
       db_insert('housing_auto_cancellation')
@@ -505,7 +545,20 @@ function auto_updation_license_after_extension(){
       db_update('housing_flat_occupant')
                   ->fields($update_flat_occupant_cancellation)
                   ->condition('online_application_id', $data->online_application_id, '=')
-                  ->execute();      
+                  ->execute();  
+      
+      // get flat id
+      $flat_id_query = db_select('housing_flat_occupant', 'hfo')->fields('hfo', array('flat_id'));
+      $flat_id_query->condition('hfo.online_application_id', $data->online_application_id, '=');
+      $flat_id_result = $flat_id_query->execute();
+      $flat_id_data = $flat_id_result->fetchObject();
+      $flat_id = $flat_id_data->flat_id;
+
+      // housing_flat data update to vacant status
+      db_update('housing_flat')
+      ->fields(array('flat_status_id' => 1))
+      ->condition('flat_id', $flat_id)
+      ->execute();     
    
     }else{
       echo 'continue';
@@ -547,16 +600,18 @@ function auto_transfer_checking(){
 
 
       $userJsonDecode = json_decode(fetchHRMSUserAPIData($hrmsID), true);
-
-      $newDDOCode = $userJsonDecode['resp']['data'][0]['ddoId'];
-      $newDDODist = $userJsonDecode['resp']['data'][0]['officeDistrict'];
-
+     
+      $userDataArr = json_decode(decrypt($userJsonDecode['resp']['data']),true); 
+    
+      $newDDOCode = $userDataArr[0]['ddoId'];
+      $newDDODist = $userDataArr[0]['officeDistrict'];
+     
       if($savedDDOCode != $newDDOCode){ 
         if($savedDDODist != $newDDODist){
           // echo 'transfer DDO Code with illegal occupant';
           // echo 'data insert with illegal remarks';
 
-          $insarr = array('ddo_code_new'=>$savedDDOCode,'ddo_code_new' => $newDDOCode,'hrms_id' => $hrmsID,'created_datetime' =>date('Y-m-d H:i:s'),'remarks'=>'illegal_occupant');
+          $insarr = array('ddo_code_old'=>$savedDDOCode,'ddo_code_new' => $newDDOCode,'hrms_id' => $hrmsID,'created_datetime' =>date('Y-m-d H:i:s'),'remarks'=>'illegal_occupant');
           $insquery = db_insert('housing_applicant_ddo_transfer')->fields($insarr)->execute();
         }else{
           // echo 'Transfer DDO but in same district';
@@ -569,6 +624,8 @@ function auto_transfer_checking(){
             $insquery = db_insert('housing_applicant_ddo_transfer')->fields($insarr)->execute();
           }  
         }
+      }else{
+        echo 'No Transfer';
       }
     }
   }
@@ -612,11 +669,12 @@ function auto_updation_offer_final_cancel(){
             ->execute();
 
         // is_active status will be updated if offer letter is cancelled, done by Subham 25-11-2024
-        $app_official_detail_status_update_arr['is_active']  =  0;
-        db_update('housing_applicant_official_detail')
-          ->fields($app_official_detail_status_update_arr)
-          ->condition('applicant_official_detail_id', $data->applicant_official_detail_id, '=')
-          ->execute();
+        // code off kora holo 15/05/2026, karon reject e is_active 0 korle abar user_tagging page e chole jachhe
+        // $app_official_detail_status_update_arr['is_active']  =  0;
+        // db_update('housing_applicant_official_detail')
+        //   ->fields($app_official_detail_status_update_arr)
+        //   ->condition('applicant_official_detail_id', $data->applicant_official_detail_id, '=')
+        //   ->execute();
 
         $status_id = get_status_id('offer_letter_cancel'); // Done by Subham 25/11/2024
 
@@ -625,7 +683,7 @@ function auto_updation_offer_final_cancel(){
                                       'online_application_id' => $online_application_id,
                                       'status_id' => $status_id,
                                       'created_at' => date('Y-m-d H:i:s'),
-                                      'uid' => NULL,
+                                      'uid' => 1,
                                       'short_code' => 'offer_letter_cancel'
         );
         db_insert('housing_process_flow')
@@ -656,9 +714,7 @@ function auto_updation_offer_final_cancel(){
     }else{
       echo 'continue';
     }
-    }
-
-
+  }
 }
 
 
